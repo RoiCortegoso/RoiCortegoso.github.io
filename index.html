@@ -67,7 +67,7 @@
               <p class="section-kicker">GitHub Pages</p>
               <h2>Proyectos</h2>
             </div>
-            <span class="section-note" id="projectCount">3 apps</span>
+            <span class="section-note" id="projectCount">5 apps</span>
           </div>
 
           <div class="projects-grid" id="projectsGrid" aria-label="Proyectos publicados en GitHub Pages"></div>
@@ -94,6 +94,16 @@
     ]);
 
     const CURATED_PROJECTS = {
+      "fondo-autonomo": {
+        title: "Aurelia Quant 1",
+        tag: "Quant · V1",
+        description: "Fondo cuantitativo autónomo simulado en bolsa real."
+      },
+      "aurelia-quant-v2": {
+        title: "Aurelia Quant 2",
+        tag: "Quant · V2",
+        description: "Fondo cuantitativo multi-factor sobre 1.000 activos globales."
+      },
       "enaire-drones-checker": {
         title: "ENAIRE Drones Checker",
         tag: "UAS · IA",
@@ -111,11 +121,15 @@
       }
     };
 
-    const DEFAULT_LIST = [
-      { name: "enaire-drones-checker" },
-      { name: "fpvlab.io" },
-      { name: "haikucalendar" }
+    const PROJECT_ORDER = [
+      "fondo-autonomo",
+      "aurelia-quant-v2",
+      "enaire-drones-checker",
+      "fpvlab.io",
+      "haikucalendar"
     ];
+
+    const DEFAULT_LIST = PROJECT_ORDER.map((name) => ({ name }));
 
     function escapeHtml(str) {
       return String(str ?? "")
@@ -214,10 +228,9 @@
           return r.has_pages && !r.archived && !EXCLUDED_REPOS.has(key) && !key.includes("soularchitect");
         });
         if (pagesRepos.length > 0) {
-          const order = ["enaire-drones-checker", "fpvlab.io", "haikucalendar"];
           pagesRepos.sort((a, b) => {
-            const ia = order.indexOf(a.name.toLowerCase());
-            const ib = order.indexOf(b.name.toLowerCase());
+            const ia = PROJECT_ORDER.indexOf(a.name.toLowerCase());
+            const ib = PROJECT_ORDER.indexOf(b.name.toLowerCase());
             if (ia !== -1 && ib !== -1) return ia - ib;
             if (ia !== -1) return -1;
             if (ib !== -1) return 1;
