@@ -3,283 +3,161 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RoiCortegoso · Hub de Proyectos</title>
-  <meta name="description" content="Hub central con acceso a las aplicaciones y herramientas web publicadas en GitHub Pages por RoiCortegoso." />
-  <style>
-    :root {
-      --bg: #0b1120;
-      --bg-card: #111a2e;
-      --bg-card-hover: #16223b;
-      --border: #1e2d4a;
-      --border-hover: #38bdf8;
-      --ink: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-soft: rgba(56, 189, 248, 0.12);
-    }
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      min-height: 100%;
-      overflow-x: hidden;
-    }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background:
-        radial-gradient(900px 420px at 15% -10%, rgba(56, 189, 248, 0.14), transparent 60%),
-        radial-gradient(700px 380px at 90% 0%, rgba(129, 140, 248, 0.12), transparent 60%),
-        var(--bg);
-      color: var(--ink);
-      line-height: 1.5;
-    }
-    .container {
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: 40px 20px 56px;
-    }
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 20px;
-      flex-wrap: wrap;
-      padding-bottom: 28px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 32px;
-    }
-    .profile {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-    }
-    .avatar {
-      width: 60px;
-      height: 60px;
-      border-radius: 50%;
-      border: 2px solid var(--border-hover);
-      background: var(--bg-card);
-      object-fit: cover;
-      flex-shrink: 0;
-    }
-    header h1 {
-      margin: 0;
-      font-size: clamp(1.35rem, 3.5vw, 1.85rem);
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
-    header p {
-      margin: 4px 0 0;
-      color: var(--muted);
-      font-size: 0.94rem;
-    }
-    .gh-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 16px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg-card);
-      color: var(--ink);
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 0.88rem;
-      transition: border-color 0.15s, background 0.15s;
-    }
-    .gh-btn:hover {
-      border-color: var(--border-hover);
-      background: var(--bg-card-hover);
-    }
-
-    .section-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 18px;
-    }
-    .section-bar h2 {
-      margin: 0;
-      font-size: 0.86rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--muted);
-    }
-    .count-pill {
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      border: 1px solid rgba(56, 189, 248, 0.25);
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
-      gap: 18px;
-    }
-    .project-card {
-      display: flex;
-      flex-direction: column;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 22px;
-      text-decoration: none;
-      color: inherit;
-      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
-    }
-    .project-card:hover {
-      transform: translateY(-3px);
-      border-color: var(--border-hover);
-      background: var(--bg-card-hover);
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
-    }
-    .card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-    .icon-box {
-      width: 46px;
-      height: 46px;
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.45rem;
-      background: var(--accent-soft);
-      border: 1px solid rgba(56, 189, 248, 0.22);
-      flex-shrink: 0;
-    }
-    .tag {
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      padding: 4px 9px;
-      border-radius: 999px;
-      background: rgba(148, 163, 184, 0.12);
-      color: #cbd5e1;
-      white-space: nowrap;
-    }
-    .project-card h3 {
-      margin: 0 0 8px;
-      font-size: 1.15rem;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-    .project-card p {
-      margin: 0 0 18px;
-      color: var(--muted);
-      font-size: 0.9rem;
-      flex: 1;
-    }
-    .card-footer {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border);
-      font-size: 0.84rem;
-    }
-    .open-cta {
-      color: var(--accent);
-      font-weight: 600;
-    }
-    .repo-link {
-      color: var(--muted);
-      font-size: 0.8rem;
-      text-decoration: none;
-      padding: 4px 8px;
-      border-radius: 6px;
-    }
-    .repo-link:hover {
-      color: var(--ink);
-      background: rgba(148, 163, 184, 0.12);
-    }
-
-    footer {
-      margin-top: 32px;
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.8rem;
-    }
-    footer a { color: var(--accent); text-decoration: none; }
-    footer a:hover { text-decoration: underline; }
-
-    @media (max-width: 640px) {
-      .container { padding: 24px 14px 40px; }
-      header { padding-bottom: 20px; margin-bottom: 24px; }
-      .avatar { width: 50px; height: 50px; }
-      .gh-btn { width: 100%; justify-content: center; }
-      .grid { grid-template-columns: 1fr; gap: 14px; }
-      .project-card { padding: 18px; }
-    }
-  </style>
+  <title>Roi Cortegoso · Ingeniería Aeroespacial & Hub de Proyectos</title>
+  <meta name="description" content="Landing page y hub de proyectos de Roi Cortegoso, estudiante de Ingeniería Aeroespacial en la ESEIAAT (UPC). Herramientas web de drones ENAIRE, FPV 1S, robótica autónoma y proyectos interactivos." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div class="profile">
-        <img class="avatar" src="https://github.com/RoiCortegoso.png" alt="Avatar de RoiCortegoso" />
-        <div>
-          <h1>RoiCortegoso · Hub</h1>
-          <p>Aplicaciones y herramientas web publicadas en GitHub Pages</p>
-        </div>
+  <canvas id="aero-canvas" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <div class="page-shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="#top">
+          <img src="https://github.com/RoiCortegoso.png" alt="Roi Cortegoso" />
+          <span>ROI CORTEGOSO</span>
+        </a>
+        <nav class="nav-links" aria-label="Navegación principal">
+          <a href="#sobre-mi">Sobre mí</a>
+          <a href="#proyectos">Proyectos</a>
+          <a class="nav-cta" href="https://github.com/RoiCortegoso" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
+        </nav>
       </div>
-      <a class="gh-btn" href="https://github.com/RoiCortegoso" target="_blank" rel="noopener noreferrer">
-        Ver perfil en GitHub &rarr;
-      </a>
     </header>
 
-    <div class="section-bar">
-      <h2>Proyectos publicados en GitHub Pages</h2>
-      <span class="count-pill" id="projectCount">3 proyectos activos</span>
-    </div>
+    <main id="top">
+      <section class="hero">
+        <div class="container">
+          <div class="hero-content">
+            <p class="kicker">41.5632° N · 2.0227° E — ESEIAAT · UPC TERRASSA</p>
+            <h1>Ingeniería Aeroespacial, drones y código interactivo.</h1>
+            <p class="hero-lead">
+              Soy <strong>Roi Cortegoso</strong>, estudiante de <strong>Ingeniería Aeroespacial en la ESEIAAT (UPC)</strong>.
+              Combino física del vuelo, sistemas UAS/FPV y desarrollo web para construir herramientas útiles, rápidas y listas para usar en campo.
+            </p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="#proyectos">Explorar proyectos &darr;</a>
+              <a class="btn btn-ghost" href="#sobre-mi">Conocer mi perfil</a>
+            </div>
 
-    <section class="grid" id="projectsGrid" aria-label="Proyectos publicados"></section>
+            <div class="telemetry-strip" aria-label="Telemetría en vivo del modelo 3D">
+              <div class="tele-item">
+                <span class="tele-label">Pitch</span>
+                <span class="tele-val" id="tele-pitch">0.0°</span>
+              </div>
+              <div class="tele-item">
+                <span class="tele-label">Roll</span>
+                <span class="tele-val" id="tele-roll">0.0°</span>
+              </div>
+              <div class="tele-item">
+                <span class="tele-label">Heading</span>
+                <span class="tele-val accent" id="tele-yaw">0°</span>
+              </div>
+              <div class="tele-item">
+                <span class="tele-label">Base</span>
+                <span class="tele-val">BCN / ESEIAAT</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
-    <footer>
-      Alojado en <a href="https://pages.github.com/" target="_blank" rel="noopener noreferrer">GitHub Pages</a> · Se sincroniza automáticamente con los repositorios publicados de <a href="https://github.com/RoiCortegoso" target="_blank" rel="noopener noreferrer">@RoiCortegoso</a>.
+      <section class="section" id="sobre-mi">
+        <div class="container">
+          <div class="section-header reveal">
+            <div>
+              <p class="section-kicker">01 · Perfil</p>
+              <h2>De la teoría aeroespacial a herramientas reales</h2>
+            </div>
+            <span class="section-note">ESEIAAT · Universitat Politècnica de Catalunya</span>
+          </div>
+
+          <div class="about-grid">
+            <div class="about-copy reveal">
+              <p>
+                Estudio <strong>Ingeniería Aeroespacial en la ESEIAAT (Terrassa, Barcelona)</strong>, con especial interés en todo lo que vuela a baja cota y se controla por software: desde la normativa real del espacio aéreo español hasta la puesta a punto de micro drones FPV.
+              </p>
+              <p>
+                Cuando me encuentro con un problema técnico repetitivo —como comprobar zonas restringidas y NOTAMs en ENAIRE antes de volar o comparar configuraciones de micro drones 1S— prefiero convertirlo en una <strong>aplicación web ligera, abierta y directa</strong> que cualquiera pueda usar desde el móvil o el ordenador.
+              </p>
+              <p>
+                Además del mundo UAS, también disfruto cacharreando con <strong>robótica autónoma</strong> (vehículos con Arduino Alvik y visión en ESP32-S3) y proyectos web creativos con animaciones e interacción cuidada.
+              </p>
+            </div>
+
+            <div class="disciplines reveal">
+              <article class="discipline-row">
+                <h3>Espacio aéreo & Normativa UAS <span class="discipline-code">RD 517/2024</span></h3>
+                <p>Integración directa con servicios AIS y NOTAM de ENAIRE, evaluación de zonas geográficas y asistentes con IA para planificar vuelos legales.</p>
+              </article>
+              <article class="discipline-row">
+                <h3>FPV Micro & Robótica Autónoma <span class="discipline-code">1S · ESP32</span></h3>
+                <p>Análisis de peso, empuje y eficiencia en micro quads FPV 1S, además de prototipos de navegación autónoma con microcontroladores y cámara.</p>
+              </article>
+              <article class="discipline-row">
+                <h3>Web Interactiva & Prototipado <span class="discipline-code">HTML · JS · 3D</span></h3>
+                <p>Interfaces limpias sin dependencias pesadas, mapas interactivos, WebGL/Canvas y despliegue continuo directo en GitHub Pages.</p>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="proyectos">
+        <div class="container">
+          <div class="section-header reveal">
+            <div>
+              <p class="section-kicker">02 · GitHub Pages Hub</p>
+              <h2>Proyectos publicados</h2>
+            </div>
+            <span class="section-note" id="projectCount">3 aplicaciones activas</span>
+          </div>
+
+          <div class="projects-grid" id="projectsGrid" aria-label="Proyectos publicados en GitHub Pages"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>Roi Cortegoso · Ingeniería Aeroespacial (ESEIAAT · UPC)</span>
+        <span>
+          Sincronizado con <a href="https://github.com/RoiCortegoso" target="_blank" rel="noopener noreferrer">@RoiCortegoso</a> en GitHub Pages
+        </span>
+      </div>
     </footer>
   </div>
 
+  <script type="module" src="scene.js"></script>
   <script>
     const GITHUB_USER = "RoiCortegoso";
 
-    // Repositorios excluidos explícitamente del hub (propio hub y tiendas/webs externas que no son de GitHub Pages)
+    // Repositorios excluidos del hub (el propio hub y tiendas externas ajenas a GitHub Pages)
     const EXCLUDED_REPOS = new Set([
       "roicortegoso.github.io",
       "soularchitect-store",
       "soularchitect.store"
     ]);
 
-    // Metadatos enriquecidos para los proyectos publicados conocidos
     const CURATED_PROJECTS = {
       "enaire-drones-checker": {
         title: "UAS Checker · ENAIRE Drones",
-        icon: "🛸",
-        tag: "Drones · ENAIRE · IA",
-        description: "Consulta en tiempo real el espacio aéreo de ENAIRE (zonas rojas/naranjas, infraestructuras y NOTAMs), evalúa normativa RD 517/2024 y genera informes con Gemini."
+        tag: "ENAIRE · AIS · IA",
+        description: "Consulta en tiempo real el espacio aéreo de ENAIRE (zonas rojas/naranjas, aeródromos, hospitales y NOTAMs), evalúa normativa RD 517/2024 y genera informes con Gemini."
       },
       "fpvlab.io": {
         title: "FPV Lab",
-        icon: "⚡",
         tag: "FPV · 1S Micro",
-        description: "Comparador y configurador interactivo de micro drones FPV 1S para analizar componentes, peso y rendimiento."
+        description: "Comparador y configurador interactivo de micro drones FPV 1S para analizar combinaciones de componentes, peso y rendimiento en vuelo."
       },
       "haikucalendar": {
         title: "Haiku Calendar",
-        icon: "❄️",
-        tag: "Interactivo · Haikus",
-        description: "Calendario de Adviento interactivo con haikus de Oriente y atmósfera invernal animada."
+        tag: "Interactivo · Canvas",
+        description: "Calendario de Adviento interactivo con haikus de Oriente, tipografía editorial y atmósfera invernal animada."
       }
     };
 
@@ -305,49 +183,79 @@
         .replace(/\b\w/g, (c) => c.toUpperCase());
     }
 
+    function attach3DTilt(card) {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      card.addEventListener("pointermove", (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const rx = ((y / rect.height) - 0.5) * -10;
+        const ry = ((x / rect.width) - 0.5) * 10;
+        card.style.setProperty("--mx", `${x}px`);
+        card.style.setProperty("--my", `${y}px`);
+        card.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-4px)`;
+      });
+      card.addEventListener("pointerleave", () => {
+        card.style.transform = "";
+      });
+    }
+
     function renderProjects(repos) {
       const grid = document.getElementById("projectsGrid");
       const countEl = document.getElementById("projectCount");
 
       const visible = repos.filter((r) => {
         const key = String(r.name || "").toLowerCase();
-        if (EXCLUDED_REPOS.has(key) || key.includes("soularchitect")) return false;
-        return true;
+        return !EXCLUDED_REPOS.has(key) && !key.includes("soularchitect");
       });
 
-      countEl.textContent = `${visible.length} proyecto${visible.length === 1 ? "" : "s"} activo${visible.length === 1 ? "" : "s"}`;
+      countEl.textContent = `${visible.length} aplicaci${visible.length === 1 ? "ón activa" : "ones activas"}`;
 
-      grid.innerHTML = visible.map((repo) => {
+      grid.innerHTML = visible.map((repo, idx) => {
         const key = repo.name.toLowerCase();
         const meta = CURATED_PROJECTS[key] || {};
         const title = meta.title || formatRepoTitle(repo.name);
-        const icon = meta.icon || "🌐";
         const tag = meta.tag || repo.language || "GitHub Pages";
         const desc = meta.description || repo.description || "Aplicación web publicada en GitHub Pages.";
         const pagesUrl = `https://${GITHUB_USER.toLowerCase()}.github.io/${encodeURIComponent(repo.name)}/`;
         const repoUrl = repo.html_url || `https://github.com/${GITHUB_USER}/${encodeURIComponent(repo.name)}`;
+        const num = String(idx + 1).padStart(2, "0");
 
         return `
-          <div class="project-card" role="link" tabindex="0" onclick="window.location.href='${pagesUrl}'" onkeydown="if(event.key==='Enter')window.location.href='${pagesUrl}'">
-            <div class="card-top">
-              <div class="icon-box" aria-hidden="true">${icon}</div>
-              <span class="tag">${escapeHtml(tag)}</span>
+          <article class="project-card" role="link" tabindex="0" data-href="${pagesUrl}">
+            <div class="card-meta">
+              <span class="card-index">PRJ-${num}</span>
+              <span class="card-tag">${escapeHtml(tag)}</span>
             </div>
             <h3>${escapeHtml(title)}</h3>
             <p>${escapeHtml(desc)}</p>
             <div class="card-footer">
-              <span class="open-cta">Abrir app &rarr;</span>
-              <a class="repo-link" href="${repoUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">Código en GitHub</a>
+              <span class="card-open">Abrir proyecto <span class="arrow">&rarr;</span></span>
+              <a class="card-repo" href="${repoUrl}" target="_blank" rel="noopener noreferrer">Código &nearr;</a>
             </div>
-          </div>
+          </article>
         `;
       }).join("");
+
+      grid.querySelectorAll(".project-card").forEach((card) => {
+        attach3DTilt(card);
+        card.addEventListener("click", (e) => {
+          if (e.target.closest("a")) return;
+          window.location.href = card.dataset.href;
+        });
+        card.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            window.location.href = card.dataset.href;
+          }
+        });
+      });
     }
 
-    // Render inmediato con los proyectos publicados conocidos
+    // Render inmediato
     renderProjects(DEFAULT_LIST);
 
-    // Sincronización en segundo plano con la API pública de GitHub para detectar nuevos repos publicados en Pages
+    // Sincronización automática con la API pública de GitHub para detectar nuevos repos publicados en Pages
     (async () => {
       try {
         const res = await fetch(`https://api.github.com/users/${GITHUB_USER}/repos?per_page=100&sort=updated`);
@@ -358,7 +266,6 @@
           return r.has_pages && !r.archived && !EXCLUDED_REPOS.has(key) && !key.includes("soularchitect");
         });
         if (pagesRepos.length > 0) {
-          // Mantener prioridad visual de proyectos destacados y añadir nuevos al final
           const order = ["enaire-drones-checker", "fpvlab.io", "haikucalendar"];
           pagesRepos.sort((a, b) => {
             const ia = order.indexOf(a.name.toLowerCase());
@@ -371,9 +278,23 @@
           renderProjects(pagesRepos);
         }
       } catch {
-        // Si GitHub API falla o limita peticiones, se mantiene la lista curada
+        // Mantiene la lista curada si la API no responde
       }
     })();
+
+    // Scroll reveal suave
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("visible");
+            observer.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.12 }
+    );
+    document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
   </script>
 </body>
 </html>
