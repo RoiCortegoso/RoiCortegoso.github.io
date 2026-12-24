@@ -23,6 +23,9 @@ const game = new PinballGame(canvas, saveManager, soundEngine, {
   },
   onRunOver: (summary) => {
     if (ui) ui.openSummary(summary);
+  },
+  onFlipperVisualState: (leftPressed, rightPressed) => {
+    if (ui) ui.setFlipperPadsVisual(leftPressed, rightPressed);
   }
 });
 

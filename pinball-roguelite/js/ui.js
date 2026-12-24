@@ -1,4 +1,4 @@
-// NOVA PINBALL — UI Controller (HUD, Hangar/Ball Select, Draft, Permanent Shop, Run Summary, Save Export/Import)
+// NOVA PINBALL — UI Controller (Physical Console, Live 6-Ball Table Rack, Shop, Draft, Summary, Save System)
 
 import {
   BALL_TYPES,
@@ -9,6 +9,7 @@ import {
   SHOP_TECH_UNLOCKS,
   getUpgradeCost
 } from "./config.js";
+import { BallShowcaseRack } from "./ballRack.js";
 
 const UPGRADE_MAP = Object.fromEntries(ROGUELITE_UPGRADES.map((u) => [u.id, u]));
 
@@ -19,8 +20,12 @@ export class GameUI {
     this.game = game;
     this.shopTab = "balls";
     this.resetConfirmStep = 0;
+    this.previewBallId = this.save.data.selectedBall || "chrome";
 
     this._cacheElements();
+    this.ballRack = new BallShowcaseRack(this.el.ballRackCanvas, (ballId) => {
+      this._handleRackBallSelect(ballId);
+    });
     this._bindEvents();
     this.refreshAll();
     this.openOverlay("menu");
@@ -63,7 +68,7 @@ export class GameUI {
       menuHighScore: document.getElementById("menuHighScore"),
       menuBestLevel: document.getElementById("menuBestLevel"),
       menuBestCombo: document.getElementById("menuBestCombo"),
-      ballCarousel: document.getElementById("ballCarousel"),
+      ballRackCanvas: document.getElementById("ballRackCanvas"),
       selectedBallInfo: document.getElementById("selectedBallInfo"),
       btnPlayRun: document.getElementById("btnPlayRun"),
       btnOpenShop: document.getElementById("btnOpenShop"),
@@ -107,7 +112,30 @@ export class GameUI {
     };
   }
 
+  // Ensures every physical arcade button visibly depresses for at least 110ms even on quick taps
+  _pulsePhysicalButton(btn) {
+    if (!btn) return;
+    btn.classList.add("is-pressed");
+    clearTimeout(btn._pressTimer);
+    btn._pressTimer = setTimeout(() => {
+      btn.classList.remove("is-pressed");
+    }, 115);
+  }
+
+  setFlipperPadsVisual(leftPressed, rightPressed) {
+    this.el.btnFlipLeft.classList.toggle("pressed", Boolean(leftPressed));
+    this.el.btnFlipRight.classList.toggle("pressed", Boolean(rightPressed));
+  }
+
   _bindEvents() {
+    // Global press animation feedback on all physical buttons
+    document.addEventListener("pointerdown", (e) => {
+      const btn = e.target.closest(".phys-btn");
+      if (btn && !btn.disabled) {
+        this._pulsePhysicalButton(btn);
+      }
+    });
+
     // HUD buttons
     this.el.btnAudio.addEventListener("click", () => {
       this.sound.unlock();
@@ -127,6 +155,7 @@ export class GameUI {
 
     this.el.btnNudge.addEventListener("click", () => {
       this.sound.unlock();
+      this._pulsePhysicalButton(this.el.btnNudge);
       this.game.triggerNudge();
     });
 
@@ -143,11 +172,12 @@ export class GameUI {
       this.sound.unlock();
       this.sound.playUiClick();
       this.game.returnToMenu();
+      this.previewBallId = this.save.data.selectedBall;
       this.refreshAll();
       this.openOverlay("menu");
     });
 
-    // Dedicated tactile mobile/desktop flipper pads
+    // Dedicated tactile cabinet flipper switches
     const bindFlipPad = (btn, side) => {
       const onDown = (e) => {
         e.preventDefault();
@@ -167,24 +197,26 @@ export class GameUI {
     bindFlipPad(this.el.btnFlipLeft, "left");
     bindFlipPad(this.el.btnFlipRight, "right");
 
-    // Menu buttons
+    // Menu physical console switches
     this.el.btnPlayRun.addEventListener("click", () => {
       this.sound.unlock();
-      this.sound.playUiClick();
-      this.closeAllOverlays();
-      this.game.startNewRun(this.save.data.selectedBall);
+      this.sound.playFlipper(true);
+      setTimeout(() => {
+        this.closeAllOverlays();
+        this.game.startNewRun(this.save.data.selectedBall);
+      }, 95);
     });
 
     this.el.btnOpenShop.addEventListener("click", () => {
       this.sound.unlock();
       this.sound.playUiClick();
-      this.openShop("balls");
+      setTimeout(() => this.openShop("balls"), 80);
     });
 
     this.el.btnOpenSettingsFromMenu.addEventListener("click", () => {
       this.sound.unlock();
       this.sound.playUiClick();
-      this.openSettings();
+      setTimeout(() => this.openSettings(), 80);
     });
 
     // Shop tabs & close
@@ -198,15 +230,18 @@ export class GameUI {
 
     this.el.btnCloseShop.addEventListener("click", () => {
       this.sound.playUiClick();
+      this.previewBallId = this.save.data.selectedBall;
       this.refreshMenu();
       this.openOverlay("menu");
     });
 
     // Summary buttons
     this.el.btnSummaryRetry.addEventListener("click", () => {
-      this.sound.playUiClick();
-      this.closeAllOverlays();
-      this.game.startNewRun(this.save.data.selectedBall);
+      this.sound.playFlipper(true);
+      setTimeout(() => {
+        this.closeAllOverlays();
+        this.game.startNewRun(this.save.data.selectedBall);
+      }, 90);
     });
 
     this.el.btnSummaryShop.addEventListener("click", () => {
@@ -217,6 +252,7 @@ export class GameUI {
     this.el.btnSummaryMenu.addEventListener("click", () => {
       this.sound.playUiClick();
       this.game.returnToMenu();
+      this.previewBallId = this.save.data.selectedBall;
       this.refreshMenu();
       this.openOverlay("menu");
     });
@@ -259,6 +295,7 @@ export class GameUI {
         this.sound.setMuted(this.save.data.settings.muted);
         this.sound.setVolume(this.save.data.settings.volume);
         this.game.returnToMenu();
+        this.previewBallId = this.save.data.selectedBall;
         this.refreshAll();
         this.renderSettings();
         this.showToast("Partida importada y sincronizada con éxito.", "success");
@@ -287,6 +324,7 @@ export class GameUI {
         this.sound.setMuted(false);
         this.sound.setVolume(0.72);
         this.game.returnToMenu();
+        this.previewBallId = "chrome";
         this.refreshAll();
         this.openOverlay("menu");
         this.showToast("Progreso reiniciado a cero.", "info");
@@ -310,9 +348,25 @@ export class GameUI {
     this.el.btnResumeOrMenu.addEventListener("click", () => {
       this.sound.playUiClick();
       this.game.returnToMenu();
+      this.previewBallId = this.save.data.selectedBall;
       this.refreshMenu();
       this.openOverlay("menu");
     });
+  }
+
+  _handleRackBallSelect(ballId) {
+    this.sound.unlock();
+    const d = this.save.data;
+    this.previewBallId = ballId;
+
+    if (d.unlockedBalls.includes(ballId)) {
+      d.selectedBall = ballId;
+      this.save.save();
+      this.sound.playFlipper(true);
+    } else {
+      this.sound.playUiClick();
+    }
+    this.refreshMenu();
   }
 
   refreshAll() {
@@ -341,6 +395,13 @@ export class GameUI {
       settings: this.el.overlaySettings
     };
     if (map[name]) map[name].classList.remove("hidden");
+    const isMenu = name === "menu";
+    if (this.ballRack) {
+      this.ballRack.setActive(isMenu);
+      if (isMenu) {
+        requestAnimationFrame(() => this.ballRack.resize());
+      }
+    }
   }
 
   closeAllOverlays() {
@@ -351,6 +412,7 @@ export class GameUI {
       this.el.overlaySummary,
       this.el.overlaySettings
     ].forEach((ov) => ov.classList.add("hidden"));
+    if (this.ballRack) this.ballRack.setActive(false);
   }
 
   refreshMenu() {
@@ -361,44 +423,65 @@ export class GameUI {
     this.el.menuBestCombo.textContent = `${d.stats.bestCombo}x`;
     this.el.hudCoins.textContent = d.coins.toLocaleString("es-ES");
 
-    this.el.ballCarousel.innerHTML = BALL_TYPES.map((b) => {
-      const unlocked = d.unlockedBalls.includes(b.id);
-      const selected = d.selectedBall === b.id;
-      return `
-        <button class="ball-chip ${selected ? "selected" : ""} ${unlocked ? "" : "locked"}" data-ball="${b.id}" type="button">
-          <span class="ball-orb" style="--c1:${b.colorCore};--c2:${b.colorPrimary};--c3:${b.colorSecondary};"></span>
-          <span class="ball-chip-name">${b.name}</span>
-          ${unlocked ? (selected ? '<span class="ball-chip-tag">ACTIVA</span>' : '<span class="ball-chip-tag muted">LISTA</span>') : `<span class="ball-chip-tag lock">🔒 ${b.cost}🪙</span>`}
-        </button>
-      `;
-    }).join("");
+    if (!BALL_MAP[this.previewBallId]) {
+      this.previewBallId = d.selectedBall || "chrome";
+    }
 
-    this.el.ballCarousel.querySelectorAll(".ball-chip").forEach((btn) => {
-      btn.addEventListener("click", () => {
+    if (this.ballRack) {
+      this.ballRack.setData(d.unlockedBalls, d.selectedBall, this.previewBallId);
+    }
+
+    const cur = BALL_MAP[this.previewBallId] || BALL_MAP.chrome;
+    const unlocked = d.unlockedBalls.includes(cur.id);
+    const equipped = d.selectedBall === cur.id;
+    const canAfford = d.coins >= cur.cost;
+
+    const badgeHtml = equipped
+      ? `<span class="spec-status armed">● EQUIPADA</span>`
+      : unlocked
+      ? `<span class="spec-status ready">● LISTA</span>`
+      : `<button class="phys-btn phys-amber sm" id="btnQuickUnlockBall" type="button">${canAfford ? `DESBLOQUEAR · ${cur.cost} 🪙` : `BLOQUEADA · ${cur.cost} 🪙`}</button>`;
+
+    this.el.selectedBallInfo.innerHTML = `
+      <div class="ball-info-head">
+        <div class="ball-info-titles">
+          <strong style="color:${cur.colorPrimary}">${cur.name.toUpperCase()}</strong>
+          <span class="ball-sub">${cur.subtitle}</span>
+        </div>
+        ${badgeHtml}
+      </div>
+      <p class="ball-desc">${cur.description}</p>
+      <div class="mini-specs">
+        ${Object.entries(cur.stats)
+          .map(
+            ([k, v]) => `
+          <div class="mini-spec">
+            <span>${k}</span>
+            <div class="stat-track"><div class="stat-fill" style="width:${v}%;background:${cur.colorPrimary}"></div></div>
+          </div>`
+          )
+          .join("")}
+      </div>
+    `;
+
+    const quickUnlockBtn = document.getElementById("btnQuickUnlockBall");
+    if (quickUnlockBtn) {
+      quickUnlockBtn.addEventListener("click", () => {
         this.sound.unlock();
-        this.sound.playUiClick();
-        const id = btn.dataset.ball;
-        if (d.unlockedBalls.includes(id)) {
-          d.selectedBall = id;
+        if (d.coins >= cur.cost) {
+          d.coins -= cur.cost;
+          d.unlockedBalls.push(cur.id);
+          d.selectedBall = cur.id;
           this.save.save();
+          this.sound.playLevelUp();
           this.refreshMenu();
+          this.showToast(`¡Esfera ${cur.name} desbloqueada y montada!`, "success");
         } else {
+          this.sound.playUiClick();
           this.openShop("balls");
         }
       });
-    });
-
-    const cur = BALL_MAP[d.selectedBall] || BALL_MAP.chrome;
-    this.el.selectedBallInfo.innerHTML = `
-      <div class="ball-info-head">
-        <span class="ball-orb lg" style="--c1:${cur.colorCore};--c2:${cur.colorPrimary};--c3:${cur.colorSecondary};"></span>
-        <div>
-          <strong>${cur.name}</strong>
-          <span class="ball-sub">${cur.subtitle}</span>
-        </div>
-      </div>
-      <p class="ball-desc">${cur.description}</p>
-    `;
+    }
   }
 
   openShop(tab = "balls") {
@@ -442,7 +525,7 @@ export class GameUI {
                 )
                 .join("")}
             </div>
-            <button class="btn-shop ${equipped ? "done" : unlocked ? "equip" : canAfford ? "buy" : "disabled"}" data-buy-ball="${b.id}" type="button">
+            <button class="phys-btn btn-shop ${equipped ? "done" : unlocked ? "equip" : canAfford ? "buy" : "disabled"}" data-buy-ball="${b.id}" type="button">
               ${equipped ? "✓ EQUIPADA" : unlocked ? "EQUIPAR" : `COMPRAR · ${b.cost} 🪙`}
             </button>
           </div>
@@ -456,6 +539,7 @@ export class GameUI {
           if (!b) return;
           if (d.unlockedBalls.includes(id)) {
             d.selectedBall = id;
+            this.previewBallId = id;
             this.sound.playUiClick();
             this.save.save();
             this.renderShop();
@@ -465,6 +549,7 @@ export class GameUI {
             d.coins -= b.cost;
             d.unlockedBalls.push(id);
             d.selectedBall = id;
+            this.previewBallId = id;
             this.sound.playLevelUp();
             this.save.save();
             this.renderShop();
@@ -493,7 +578,7 @@ export class GameUI {
             <div class="level-pips">
               ${Array.from({ length: u.maxLevel }, (_, idx) => `<span class="pip ${idx < lv ? "on" : ""}"></span>`).join("")}
             </div>
-            <button class="btn-shop ${isMax ? "done" : canAfford ? "buy" : "disabled"}" data-buy-stat="${u.id}" type="button">
+            <button class="phys-btn btn-shop ${isMax ? "done" : canAfford ? "buy" : "disabled"}" data-buy-stat="${u.id}" type="button">
               ${isMax ? "MÁXIMO" : `MEJORAR · ${cost} 🪙`}
             </button>
           </div>
@@ -521,7 +606,6 @@ export class GameUI {
         });
       });
     } else {
-      // Table Tech unlocks
       this.el.shopGrid.innerHTML = SHOP_TECH_UNLOCKS.map((t) => {
         const owned = Boolean(d.techUnlocks[t.id]);
         const canAfford = d.coins >= t.cost;
@@ -535,7 +619,7 @@ export class GameUI {
               </div>
             </div>
             <p class="shop-card-desc">${t.desc}</p>
-            <button class="btn-shop ${owned ? "done" : canAfford ? "buy" : "disabled"}" data-buy-tech="${t.id}" type="button">
+            <button class="phys-btn btn-shop ${owned ? "done" : canAfford ? "buy" : "disabled"}" data-buy-tech="${t.id}" type="button">
               ${owned ? "✓ DESBLOQUEADO" : `DESBLOQUEAR · ${t.cost} 🪙`}
             </button>
           </div>
@@ -569,12 +653,12 @@ export class GameUI {
         const rm = RARITY_META[u.rarity] || RARITY_META.common;
         const stacks = this.game.state.runUpgrades[u.id] || 0;
         return `
-          <button class="draft-card rarity-${u.rarity}" data-draft-id="${u.id}" style="--rarity-color:${rm.color};--rarity-border:${rm.border};" type="button">
+          <button class="phys-btn draft-card rarity-${u.rarity}" data-draft-id="${u.id}" style="--rarity-color:${rm.color};--rarity-border:${rm.border};" type="button">
             <span class="draft-rarity">${rm.label}${stacks > 0 ? ` · NV.${stacks + 1}` : ""}</span>
             <span class="draft-icon">${u.icon}</span>
             <h4>${u.name}</h4>
             <p>${u.desc}</p>
-            <span class="draft-pick">SELECCIONAR →</span>
+            <span class="draft-pick">MONTAR MÓDULO →</span>
           </button>
         `;
       })
@@ -583,8 +667,10 @@ export class GameUI {
     this.el.draftCards.querySelectorAll("[data-draft-id]").forEach((card) => {
       card.addEventListener("click", () => {
         const id = card.dataset.draftId;
-        this.closeAllOverlays();
-        this.game.applyDraftUpgrade(id);
+        setTimeout(() => {
+          this.closeAllOverlays();
+          this.game.applyDraftUpgrade(id);
+        }, 90);
       });
     });
 
@@ -649,7 +735,6 @@ export class GameUI {
     const pct = Math.min(100, (s.levelScore / Math.max(1, s.targetScore)) * 100);
     this.el.hudProgressFill.style.width = `${pct.toFixed(1)}%`;
 
-    // Remaining balls dots
     const totalDots = Math.max(s.maxBallsPerLevel, s.ballsLeft);
     let ballsHtml = "";
     for (let i = 0; i < totalDots; i++) {
@@ -661,21 +746,19 @@ export class GameUI {
     this.el.hudMult.textContent = `x${s.multiplier.toFixed(1)}`;
     this.el.hudMult.classList.toggle("hot", s.multiplier >= 4);
 
-    // Overdrive meter
     const isOd = s.overdriveTimer > 0;
     this.el.hudOverdriveFill.style.width = `${Math.min(100, s.overdriveCharge).toFixed(1)}%`;
     this.el.hudOverdriveFill.classList.toggle("fever", isOd);
     this.el.hudOverdriveLabel.textContent = isOd ? `OVERDRIVE ${s.overdriveTimer.toFixed(1)}s` : "OVERDRIVE";
 
-    // Nudge button cooldown visual
     const nudgeReady = s.nudgeCooldown <= 0 && s.phase === "playing";
     this.el.btnNudge.disabled = !nudgeReady;
-    this.el.btnNudge.textContent = s.nudgeCooldown > 0 ? `⚡ ${s.nudgeCooldown.toFixed(0)}s` : "⚡ NUDGE";
+    this.el.btnNudge.innerHTML = s.nudgeCooldown > 0
+      ? `<span class="btn-led amber"></span><span>${s.nudgeCooldown.toFixed(0)}s</span>`
+      : `<span class="btn-led amber"></span><span>⚡ NUDGE</span>`;
 
-    // Coins (saved + in-run)
     this.el.hudCoins.textContent = (this.save.data.coins + s.runCoinsCollected).toLocaleString("es-ES");
 
-    // Active roguelite relics badges
     const relicEntries = Object.entries(s.runUpgrades);
     if (relicEntries.length === 0) {
       this.el.hudRelics.innerHTML = '<span class="relic-empty">Sin mejoras activas</span>';

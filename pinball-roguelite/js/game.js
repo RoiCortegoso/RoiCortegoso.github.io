@@ -235,6 +235,10 @@ export class PinballGame {
     this.state.flippers.left.pressed = leftNow;
     this.state.flippers.right.pressed = rightNow;
 
+    if (this.callbacks.onFlipperVisualState && (leftNow !== prevL || rightNow !== prevR)) {
+      this.callbacks.onFlipperVisualState(leftNow, rightNow);
+    }
+
     if (this.state.phase === "playing" && !this.state.paused) {
       if ((leftNow && !prevL) || playLeft) this.sound.playFlipper(true);
       else if (!leftNow && prevL) this.sound.playFlipper(false);

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>NOVA PINBALL · Roguelite Arcade 3D</title>
-  <meta name="description" content="NOVA PINBALL — Pinball Roguelite arcade 2.5D con físicas de alta precisión, 6 bolas únicas, sinergias rotas, jefes y tienda permanente." />
+  <meta name="description" content="NOVA PINBALL — Pinball Roguelite arcade semi-realista con físicas de alta precisión, 6 bolas únicas, sinergias rotas, jefes y tienda permanente." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='32%25' cy='30%25' r='68%25'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='40%25' stop-color='%2338bdf8'/%3E%3Cstop offset='85%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%23050810'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%2306090f'/%3E%3Ccircle cx='32' cy='32' r='22' fill='url(%23g)'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -13,10 +13,10 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- Top Compact Arcade Header + HUD -->
+    <!-- Top Compact Brushed-Metal Arcade Header + HUD -->
     <header class="hud-bar">
       <div class="hud-left">
-        <a class="hub-back" href="../" title="Volver a RoiCortegoso.github.io">←<span class="hub-text"> Hub</span></a>
+        <a class="hub-back phys-btn phys-mini" href="../" title="Volver a RoiCortegoso.github.io">←<span class="hub-text"> Hub</span></a>
         <div class="level-pill">
           <span class="level-badge" id="hudLevel">NV. 1</span>
           <span class="level-name" id="hudLevelName">NOVA PINBALL</span>
@@ -38,10 +38,10 @@
           <span class="coin-dot">🪙</span>
           <span id="hudCoins">0</span>
         </div>
-        <button class="icon-btn" id="btnSpeed" type="button" title="Velocidad x2">1x</button>
-        <button class="icon-btn" id="btnAudio" type="button" title="Silenciar sonido">🔊</button>
-        <button class="icon-btn" id="btnSettings" type="button" title="Ajustes y Guardado">⚙️</button>
-        <button class="icon-btn" id="btnMenuQuick" type="button" title="Menú principal">☰</button>
+        <button class="icon-btn phys-btn phys-mini" id="btnSpeed" type="button" title="Velocidad x2">1x</button>
+        <button class="icon-btn phys-btn phys-mini" id="btnAudio" type="button" title="Silenciar sonido">🔊</button>
+        <button class="icon-btn phys-btn phys-mini" id="btnSettings" type="button" title="Ajustes y Guardado">⚙️</button>
+        <button class="icon-btn phys-btn phys-mini" id="btnMenuQuick" type="button" title="Menú principal">☰</button>
       </div>
     </header>
 
@@ -69,7 +69,6 @@
 
     <!-- Main Stage: Playfield + Desktop Side Telemetry -->
     <main class="stage-layout">
-      <!-- Left Desktop Info Panel (hidden on narrow mobile) -->
       <aside class="side-panel side-left" aria-label="Leyenda de controles">
         <div class="panel-card">
           <h3>CONTROLES</h3>
@@ -90,14 +89,12 @@
         </div>
       </aside>
 
-      <!-- Center 2.5D Pinball Cabinet Playfield -->
       <section class="cabinet-wrap">
         <div class="canvas-holder">
-          <canvas id="pinballCanvas" aria-label="Mesa de Pinball Roguelite 2.5D"></canvas>
+          <canvas id="pinballCanvas" aria-label="Mesa de Pinball Roguelite Semi-Realista"></canvas>
         </div>
       </section>
 
-      <!-- Right Desktop Bouncer Legend (hidden on narrow mobile) -->
       <aside class="side-panel side-right" aria-label="Tipos de bouncers">
         <div class="panel-card">
           <h3>ELEMENTOS</h3>
@@ -115,50 +112,86 @@
       </aside>
     </main>
 
-    <!-- Tactile Bottom Control Dock (Mobile-first + clickable on PC) -->
+    <!-- Physical Machined Cabinet Apron with Embedded Recessed Arcade Switches -->
     <footer class="controls-dock">
-      <button class="flipper-pad" id="btnFlipLeft" type="button">
-        <span class="pad-arrow">◀</span>
-        <span>FLIPPER IZQ</span>
-      </button>
-      <button class="nudge-btn" id="btnNudge" type="button" disabled>⚡ NUDGE</button>
-      <button class="flipper-pad" id="btnFlipRight" type="button">
-        <span>FLIPPER DER</span>
-        <span class="pad-arrow">▶</span>
-      </button>
+      <div class="switch-socket">
+        <button class="phys-btn flipper-pad" id="btnFlipLeft" type="button">
+          <span class="btn-led cyan"></span>
+          <span class="pad-arrow">◀</span>
+          <span>FLIPPER IZQ</span>
+        </button>
+      </div>
+      <div class="switch-socket nudge-socket">
+        <button class="phys-btn nudge-btn" id="btnNudge" type="button" disabled>
+          <span class="btn-led amber"></span>
+          <span>⚡ NUDGE</span>
+        </button>
+      </div>
+      <div class="switch-socket">
+        <button class="phys-btn flipper-pad" id="btnFlipRight" type="button">
+          <span>FLIPPER DER</span>
+          <span class="pad-arrow">▶</span>
+          <span class="btn-led cyan"></span>
+        </button>
+      </div>
     </footer>
   </div>
 
-  <!-- ================= OVERLAY: START MENU / HANGAR ================= -->
-  <div class="overlay" id="overlayMenu" role="dialog" aria-modal="true" aria-label="Menú principal Nova Pinball">
-    <div class="modal-card menu-modal">
-      <div class="menu-header">
-        <p class="eyebrow">ARCADE ROGUELITE · 2.5D</p>
-        <h1 class="game-title">NOVA <span>PINBALL</span></h1>
-        <p class="menu-tagline">Encadena combos infinitos, rompe el tablero con sinergias y conquista los reactores jefe.</p>
-      </div>
+  <!-- ================= OVERLAY: SEMI-REALISTIC PHYSICAL HANGAR CONSOLE ================= -->
+  <div class="overlay menu-backdrop" id="overlayMenu" role="dialog" aria-modal="true" aria-label="Consola principal Nova Pinball">
+    <div class="console-chassis menu-modal">
+      <!-- Corner Titanium Rivets -->
+      <span class="rivet tl"></span><span class="rivet tr"></span>
+      <span class="rivet bl"></span><span class="rivet br"></span>
 
-      <div class="menu-stats-strip">
-        <div class="mstat"><span>MONEDAS</span><strong class="gold" id="menuCoins">0</strong></div>
-        <div class="mstat"><span>RÉCORD</span><strong id="menuHighScore">0</strong></div>
-        <div class="mstat"><span>NIVEL MÁX</span><strong id="menuBestLevel">Nv.1</strong></div>
-        <div class="mstat"><span>COMBO MÁX</span><strong id="menuBestCombo">0x</strong></div>
-      </div>
-
-      <div class="hangar-section">
-        <div class="section-row">
-          <span class="section-title">SELECCIONA TU BOLA</span>
-          <span class="section-hint">6 esferas únicas</span>
+      <div class="console-top-bar">
+        <div class="console-brand">
+          <p class="eyebrow">CABINA ARCADE ROGUELITE · SERIES 07</p>
+          <h1 class="game-title">NOVA <span>PINBALL</span></h1>
         </div>
-        <div class="ball-carousel" id="ballCarousel"></div>
+        <div class="led-readout-strip">
+          <div class="mstat"><span>MONEDAS</span><strong class="gold" id="menuCoins">0</strong></div>
+          <div class="mstat"><span>RÉCORD</span><strong id="menuHighScore">0</strong></div>
+          <div class="mstat"><span>NIVEL</span><strong id="menuBestLevel">Nv.1</strong></div>
+          <div class="mstat"><span>COMBO</span><strong id="menuBestCombo">0x</strong></div>
+        </div>
+      </div>
+
+      <!-- LIVE HORIZONTAL 6-BALL ILLUMINATED TABLE RACK -->
+      <div class="rack-bay">
+        <div class="rack-bay-header">
+          <span class="section-title">BANDEJA DE ESFERAS · TOCA PARA ILUMINAR Y EQUIPAR</span>
+          <span class="section-hint">6 aleaciones físicas</span>
+        </div>
+        <div class="rack-frame">
+          <canvas id="ballRackCanvas" aria-label="Bandeja física con 6 bolas de pinball"></canvas>
+        </div>
         <div class="selected-ball-info" id="selectedBallInfo"></div>
       </div>
 
-      <div class="menu-actions">
-        <button class="btn-primary-neon" id="btnPlayRun" type="button">▶ JUGAR PARTIDA</button>
-        <div class="menu-sub-actions">
-          <button class="btn-secondary" id="btnOpenShop" type="button">🛒 TIENDA PERMANENTE</button>
-          <button class="btn-secondary" id="btnOpenSettingsFromMenu" type="button">💾 GUARDADO / AJUSTES</button>
+      <!-- EMBEDDED PHYSICAL HARDWARE SWITCH DECK -->
+      <div class="console-switch-deck">
+        <div class="switch-socket primary-socket">
+          <button class="phys-btn phys-launch" id="btnPlayRun" type="button">
+            <span class="btn-led cyan lg"></span>
+            <span class="phys-label">▶ INICIAR PARTIDA</span>
+            <span class="phys-sub">LANZAR MESA</span>
+          </button>
+        </div>
+
+        <div class="sub-switch-row">
+          <div class="switch-socket">
+            <button class="phys-btn phys-metal" id="btnOpenShop" type="button">
+              <span class="btn-led amber"></span>
+              <span>TIENDA PERMANENTE</span>
+            </button>
+          </div>
+          <div class="switch-socket">
+            <button class="phys-btn phys-metal" id="btnOpenSettingsFromMenu" type="button">
+              <span class="btn-led emerald"></span>
+              <span>GUARDADO / AJUSTES</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -166,34 +199,42 @@
 
   <!-- ================= OVERLAY: PERMANENT SHOP ================= -->
   <div class="overlay hidden" id="overlayShop" role="dialog" aria-modal="true" aria-label="Tienda permanente">
-    <div class="modal-card shop-modal">
+    <div class="console-chassis shop-modal">
+      <span class="rivet tl"></span><span class="rivet tr"></span>
+      <span class="rivet bl"></span><span class="rivet br"></span>
+
       <div class="modal-head">
         <div>
-          <p class="eyebrow">META-PROGRESIÓN</p>
+          <p class="eyebrow">TALLER DE MEJORAS</p>
           <h2>TIENDA PERMANENTE</h2>
         </div>
         <div class="shop-coins-pill">🪙 <strong id="shopCoins">0</strong></div>
       </div>
 
       <div class="shop-tabs" role="tablist">
-        <button class="shop-tab active" data-tab="balls" type="button">Bolas (6)</button>
-        <button class="shop-tab" data-tab="stats" type="button">Mejoras</button>
-        <button class="shop-tab" data-tab="tech" type="button">Tablero</button>
+        <button class="phys-btn phys-tab shop-tab active" data-tab="balls" type="button">Bolas (6)</button>
+        <button class="phys-btn phys-tab shop-tab" data-tab="stats" type="button">Mejoras</button>
+        <button class="phys-btn phys-tab shop-tab" data-tab="tech" type="button">Tablero</button>
       </div>
 
       <div class="shop-grid" id="shopGrid"></div>
 
       <div class="modal-foot">
-        <button class="btn-secondary" id="btnCloseShop" type="button">← Volver al Hangar</button>
+        <div class="switch-socket inline-socket">
+          <button class="phys-btn phys-metal" id="btnCloseShop" type="button">← Volver al Hangar</button>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- ================= OVERLAY: LEVEL-UP ROGUELITE DRAFT ================= -->
   <div class="overlay hidden" id="overlayDraft" role="dialog" aria-modal="true" aria-label="Mejoras de subida de nivel">
-    <div class="modal-card draft-modal">
+    <div class="console-chassis draft-modal">
+      <span class="rivet tl"></span><span class="rivet tr"></span>
+      <span class="rivet bl"></span><span class="rivet br"></span>
+
       <div class="draft-head">
-        <p class="eyebrow">SUBIDA DE NIVEL · DRAFT ROGUELITE</p>
+        <p class="eyebrow">SUBIDA DE NIVEL · MÓDULOS ROGUELITE</p>
         <h2>ELIGE TU MEJORA</h2>
         <p class="draft-sub" id="draftSubtitle">Nivel completado · Elige 1 carta</p>
       </div>
@@ -203,7 +244,10 @@
 
   <!-- ================= OVERLAY: RUN SUMMARY ================= -->
   <div class="overlay hidden" id="overlaySummary" role="dialog" aria-modal="true" aria-label="Resumen de partida">
-    <div class="modal-card summary-modal">
+    <div class="console-chassis summary-modal">
+      <span class="rivet tl"></span><span class="rivet tr"></span>
+      <span class="rivet bl"></span><span class="rivet br"></span>
+
       <div class="summary-badge" id="summaryBadge">FIN DE LA PARTIDA</div>
       <div class="summary-score-wrap">
         <span class="summary-score-lbl">PUNTUACIÓN TOTAL</span>
@@ -217,11 +261,20 @@
         <div class="sum-box"><span>SALDO TOTAL</span><strong id="summaryTotalCoins">0 🪙</strong></div>
       </div>
 
-      <div class="summary-actions">
-        <button class="btn-primary-neon" id="btnSummaryRetry" type="button">↻ OTRA PARTIDA</button>
-        <div class="menu-sub-actions">
-          <button class="btn-secondary" id="btnSummaryShop" type="button">🛒 IR A LA TIENDA</button>
-          <button class="btn-secondary" id="btnSummaryMenu" type="button">☰ HANGAR</button>
+      <div class="console-switch-deck">
+        <div class="switch-socket primary-socket">
+          <button class="phys-btn phys-launch" id="btnSummaryRetry" type="button">
+            <span class="btn-led cyan lg"></span>
+            <span class="phys-label">↻ OTRA PARTIDA</span>
+          </button>
+        </div>
+        <div class="sub-switch-row">
+          <div class="switch-socket">
+            <button class="phys-btn phys-metal" id="btnSummaryShop" type="button">🛒 IR A LA TIENDA</button>
+          </div>
+          <div class="switch-socket">
+            <button class="phys-btn phys-metal" id="btnSummaryMenu" type="button">☰ HANGAR</button>
+          </div>
         </div>
       </div>
     </div>
@@ -229,7 +282,10 @@
 
   <!-- ================= OVERLAY: SETTINGS & SAVE FILE SYSTEM ================= -->
   <div class="overlay hidden" id="overlaySettings" role="dialog" aria-modal="true" aria-label="Ajustes y gestión de guardado">
-    <div class="modal-card settings-modal">
+    <div class="console-chassis settings-modal">
+      <span class="rivet tl"></span><span class="rivet tr"></span>
+      <span class="rivet bl"></span><span class="rivet br"></span>
+
       <div class="modal-head">
         <div>
           <p class="eyebrow">SISTEMA & PERSISTENCIA</p>
@@ -252,10 +308,14 @@
 
       <div class="settings-section">
         <h3>Archivo de Guardado (Auto-Save + Backup JSON)</h3>
-        <p class="settings-note">Tu progreso se guarda automáticamente en este navegador. Puedes exportarlo como archivo <code>.json</code> para hacer copia de seguridad o pasar tu partida entre PC y móvil.</p>
+        <p class="settings-note">Tu progreso se guarda automáticamente en este navegador. Puedes exportarlo como archivo <code>.json</code> para copia de seguridad o pasarlo entre PC y móvil.</p>
         <div class="save-actions">
-          <button class="btn-secondary" id="btnExportSave" type="button">⬇ Descargar Guardado (.json)</button>
-          <button class="btn-secondary" id="btnImportSave" type="button">⬆ Cargar Guardado (.json)</button>
+          <div class="switch-socket">
+            <button class="phys-btn phys-metal" id="btnExportSave" type="button">⬇ Descargar (.json)</button>
+          </div>
+          <div class="switch-socket">
+            <button class="phys-btn phys-metal" id="btnImportSave" type="button">⬆ Cargar (.json)</button>
+          </div>
           <input type="file" id="importFileInput" accept=".json,application/json" hidden />
         </div>
       </div>
@@ -266,12 +326,14 @@
       </div>
 
       <div class="settings-danger">
-        <button class="btn-danger" id="btnResetSave" type="button">Reiniciar Progreso</button>
+        <div class="switch-socket">
+          <button class="phys-btn btn-danger" id="btnResetSave" type="button">Reiniciar Progreso</button>
+        </div>
       </div>
 
       <div class="modal-foot split">
-        <button class="btn-secondary hidden" id="btnResumeOrMenu" type="button">Abandonar al Hangar</button>
-        <button class="btn-primary-neon sm" id="btnCloseSettings" type="button">Volver</button>
+        <button class="phys-btn phys-metal hidden" id="btnResumeOrMenu" type="button">Abandonar al Hangar</button>
+        <button class="phys-btn phys-launch sm" id="btnCloseSettings" type="button">Volver</button>
       </div>
     </div>
   </div>
