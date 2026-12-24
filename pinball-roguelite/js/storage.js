@@ -10,6 +10,8 @@ export function createDefaultSave() {
     unlockedBalls: ["chrome"],
     upgrades: {
       scoreMult: 0,
+      multGrowth: 0,
+      overdriveAmp: 0,
       coinMult: 0,
       extraBalls: 0,
       aimBounces: 0,

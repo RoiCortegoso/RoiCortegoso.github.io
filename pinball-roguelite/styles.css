@@ -500,10 +500,10 @@ body {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 245px minmax(280px, 1fr) 245px;
+  grid-template-columns: 225px minmax(340px, 1fr) 292px;
   align-items: stretch;
   gap: 14px;
-  max-width: 1180px;
+  max-width: 1260px;
   width: 100%;
   margin: 0 auto;
   padding: 8px 16px;
@@ -521,13 +521,13 @@ body {
   position: relative;
   width: 100%;
   height: 100%;
-  border-radius: 18px;
+  border-radius: 14px;
   overflow: hidden;
-  border: 2px solid rgba(148, 163, 184, 0.25);
+  border: 3px solid #475569;
   box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.85),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  background: #05070b;
+    inset 0 2px 0 rgba(255, 255, 255, 0.25),
+    0 24px 64px rgba(0, 0, 0, 0.9);
+  background: #04060c;
 }
 
 #pinballCanvas {
@@ -538,6 +538,15 @@ body {
   cursor: crosshair;
 }
 
+#fxOverlayCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+
 /* Desktop Side Brushed Metal Panels */
 .side-panel {
   display: flex;
@@ -545,6 +554,194 @@ body {
   gap: 12px;
   overflow-y: auto;
   padding-right: 2px;
+}
+
+/* Iconic 3D Pinball: Space Cadet Right-Hand Beveled Metallic Console & DMD */
+.cadet-bezel {
+  padding: 8px;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #64748b 0%, #334155 48%, #1e293b 100%);
+  border: 2px solid #94a3b8;
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.32),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.72),
+    0 16px 36px rgba(0, 0, 0, 0.75);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cadet-marquee {
+  position: relative;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 2px solid #0f172a;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  aspect-ratio: 4 / 3;
+  background: #04060c;
+}
+
+.cadet-marquee img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.marquee-title-overlay {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  display: flex;
+  flex-direction: column;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+}
+
+.marquee-sub {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: #38bdf8;
+}
+
+.marquee-title-overlay strong {
+  font-family: var(--font-display);
+  font-size: 1.32rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  background: linear-gradient(180deg, #f3e8ff 0%, #c084fc 55%, #7e22ce 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.9));
+}
+
+.marquee-ball-box {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: rgba(4, 7, 14, 0.9);
+  border: 1.5px solid #dc2626;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+}
+
+.marquee-ball-box span {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: #f87171;
+  letter-spacing: 0.1em;
+}
+
+.marquee-ball-box strong {
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #93c5fd;
+  text-shadow: 0 0 8px #3b82f6;
+}
+
+.dmd-row {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 6px;
+}
+
+.dmd-cell,
+.dmd-screen {
+  padding: 6px 8px;
+  border-radius: 5px;
+  background:
+    radial-gradient(rgba(59, 130, 246, 0.12) 1px, transparent 1px) 0 0 / 4px 4px,
+    #03060e;
+  border: 2px solid #0f172a;
+  box-shadow:
+    inset 0 3px 8px rgba(0, 0, 0, 0.95),
+    0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.dmd-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.dmd-cell.lg {
+  align-items: flex-end;
+}
+
+.dmd-lbl {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.12em;
+  color: #60a5fa;
+  opacity: 0.72;
+}
+
+.dmd-cell strong {
+  font-family: var(--font-mono);
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: #93c5fd;
+  text-shadow: 0 0 10px rgba(59, 130, 246, 0.85);
+  font-variant-numeric: tabular-nums;
+}
+
+.dmd-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 68px;
+  justify-content: center;
+}
+
+.dmd-line {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dmd-line.primary {
+  font-size: 0.78rem;
+  color: #93c5fd;
+  text-shadow: 0 0 8px rgba(59, 130, 246, 0.8);
+}
+
+.dmd-line.sub {
+  font-size: 0.74rem;
+  color: #fbbf24;
+  text-shadow: 0 0 8px rgba(251, 191, 36, 0.65);
+}
+
+.dmd-line.dim {
+  font-size: 0.66rem;
+  color: #64748b;
+}
+
+.compact-legend {
+  padding: 11px 12px;
+}
+
+.relic-badge.rarity-mythic {
+  border-color: rgba(244, 63, 94, 0.92);
+  box-shadow: 0 0 10px rgba(244, 63, 94, 0.45);
+}
+
+.draft-card.rarity-mythic {
+  background: linear-gradient(180deg, #3b0a22 0%, #140714 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 228, 230, 0.35),
+    0 6px 0 #1f0410,
+    0 0 24px rgba(244, 63, 94, 0.45);
 }
 
 .panel-card {

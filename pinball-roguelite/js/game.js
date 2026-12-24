@@ -1,11 +1,12 @@
-// NOVA PINBALL — Core Game Engine (Empty-Start Build-Your-Board Roguelite + Seamless Mid-Flight Level-Ups)
+// NOVA PINBALL 3D — Core Game Engine (True 3D Space Cadet + Empty-Start Build-Your-Board + 100-to-Millions Exponential Engine)
 
 import {
   TABLE,
   BALL_MAP,
   BOUNCER_TYPES,
   ROGUELITE_UPGRADES,
-  SLINGSHOTS
+  SLINGSHOTS,
+  formatScore
 } from "./config.js";
 import {
   clamp,
@@ -21,12 +22,12 @@ import {
 import {
   makeBouncer,
   getLevelTargetScore,
-  getLevelPrevTarget,
   findOpenBouncerSlot,
   createPortalPair,
   createOrbitalBouncer,
   createBossCore
 } from "./levels.js";
+import { PinballRenderer3D } from "./renderer3d.js";
 import { PinballRenderer } from "./renderer.js";
 
 const UPGRADE_BY_ID = Object.fromEntries(ROGUELITE_UPGRADES.map((u) => [u.id, u]));
@@ -37,7 +38,13 @@ export class PinballGame {
     this.save = saveManager;
     this.sound = soundEngine;
     this.callbacks = callbacks || {};
-    this.renderer = new PinballRenderer(canvas);
+
+    // Initialize True 3D Space Cadet WebGL Renderer with graceful 2D fallback
+    try {
+      this.renderer = new PinballRenderer3D(canvas);
+    } catch {
+      this.renderer = new PinballRenderer(canvas);
+    }
 
     this.rafId = null;
     this.lastTs = 0;
@@ -58,9 +65,9 @@ export class PinballGame {
   _createInitialState() {
     const extraShopBalls = this.save.data.upgrades.extraBalls || 0;
     const maxBalls = 3 + extraShopBalls;
+    const odAmp = this.save.data.upgrades.overdriveAmp || 0;
     return {
       phase: "menu", // menu | aiming | playing | draft | gameover
-      resumePhaseAfterDraft: "playing",
       paused: false,
       time: 0,
       speedMult: 1,
@@ -69,12 +76,12 @@ export class PinballGame {
       nudgeOffsetX: 0,
       nudgeOffsetY: 0,
       nudgeCooldown: 0,
-      scorePop: 0, // Center reactor big score pulse animation
+      scorePop: 0,
 
       // Run meta
       selectedBallId: this.save.data.selectedBall || "chrome",
       level: 1,
-      levelName: "SOLO PALAS · NV. 1",
+      levelName: "CADETE · SOLO PALAS",
       isBossLevel: false,
       prevTargetScore: 0,
       targetScore: getLevelTargetScore(1),
@@ -86,18 +93,21 @@ export class PinballGame {
       shieldCharges: 0,
       slingshotsInstalled: false,
 
-      // Combo & Overdrive
+      // Exponential Scaling Multipliers (powers 100 pts -> Millions!)
       combo: 0,
       maxCombo: 0,
       multiplier: 1.0,
+      permanentRunMult: 1.0, // Doubled by Overdrive Loop, boosted by Global Mult Boost!
+      antimatterFactor: 1.0, // Compounds +4% every bumper hit when Antimatter Core active!
       overdriveCharge: 0,
       overdriveTimer: 0,
       overdriveMaxDuration: 9.0,
+      overdriveMultiplier: 2 + odAmp,
       totalRunHits: 0,
       bossesDefeatedInRun: 0,
       lastSingularityMilestone: 0,
 
-      // Entities (Starts completely empty — ONLY the two flippers!)
+      // Entities (Starts clean with 0 bumpers — ONLY the two flippers!)
       balls: [],
       bouncers: [],
       portals: [],
@@ -313,7 +323,7 @@ export class PinballGame {
     this.state.aim.active = false;
     this.state.aim.trajectory = null;
 
-    // Reset active shot combo on fresh ball launch
+    // Reset active shot combo on fresh launch, preserving permanent run/shop multipliers!
     this.state.combo = 0;
     this.state.multiplier = this._getBaseMultiplier();
     this.state.lastSingularityMilestone = 0;
@@ -423,8 +433,8 @@ export class PinballGame {
   _rebuildFlippers() {
     const shopLv = this.save.data.upgrades.flipperPower || 0;
     const runLv = this.state.runUpgrades.boost_flippers || 0;
-    const lengthMult = 1 + shopLv * 0.07 + runLv * 0.18;
-    const powerMult = 1 + shopLv * 0.08 + runLv * 0.16;
+    const lengthMult = 1 + shopLv * 0.07 + runLv * 0.15;
+    const powerMult = 1 + shopLv * 0.08 + runLv * 0.15;
     const prevL = this.state.flippers.left.pressed;
     const prevR = this.state.flippers.right.pressed;
     this.state.flippers = createFlippers(lengthMult, powerMult);
@@ -432,17 +442,27 @@ export class PinballGame {
     this.state.flippers.right.pressed = prevR;
   }
 
+  // Exponential base multiplier from Permanent Shop + In-Run compounding boosts!
   _getBaseMultiplier() {
     const shopScoreLv = this.save.data.upgrades.scoreMult || 0;
-    return Number((1 + shopScoreLv * 0.15).toFixed(2));
+    const shopExp = Math.pow(1.38, shopScoreLv);
+    const runPerm = this.state ? this.state.permanentRunMult || 1.0 : 1.0;
+    return Number((shopExp * runPerm).toFixed(2));
   }
 
-  // Generate 3 smart draft choices: guarantees bumper installers early so player immediately builds their machine!
+  _getMultGrowthFactor() {
+    const lv = this.save.data.upgrades.multGrowth || 0;
+    return 1 + lv * 0.3;
+  }
+
+  // Generate 3 smart draft choices supporting Común / Rara / Épica / MÍTICA
   generateDraftChoices() {
     const s = this.state;
     const luckLv = this.save.data.upgrades.draftLuck || 0;
-    const epicChance = 0.14 + luckLv * 0.06;
-    const rareChance = 0.36 + luckLv * 0.06;
+    const mythicChance = s.level >= 3 ? Math.min(0.28, 0.04 + luckLv * 0.038 + Math.max(0, s.level - 5) * 0.015) : 0;
+    const epicChance = Math.min(0.35, 0.11 + luckLv * 0.045);
+    const rareChance = Math.min(0.42, 0.3 + luckLv * 0.03);
+
     const techUnlocks = this.save.data.techUnlocks || {};
     const liveBumpers = s.bouncers.filter((b) => b.alive && b.type !== "boss");
     const boardFull = liveBumpers.length >= TABLE.maxBoardBouncers;
@@ -457,7 +477,6 @@ export class PinballGame {
       if (u.requiresBumperType && !liveBumpers.some((b) => b.type === u.requiresBumperType)) return false;
       if (u.requiresSlingshots && !s.slingshotsInstalled) return false;
 
-      // Tech unlocks in Permanent Shop make advanced bumpers available right from Level 1 draft!
       if (u.minLevel && s.level < u.minLevel) {
         if (!u.techKey || !techUnlocks[u.techKey]) return false;
       }
@@ -466,15 +485,19 @@ export class PinballGame {
 
     const chosen = [];
     const usedIds = new Set();
-
-    // First level-up (0 bumpers on board): guarantee ALL 3 choices install bumpers/table pieces!
-    // Early levels (< 4 bumpers): guarantee at least 2 bumper installers!
     const guaranteedInstallers = liveBumpers.length === 0 ? 3 : liveBumpers.length < 4 ? 2 : 1;
 
     for (let i = 0; i < 3; i++) {
       const mustBeBumper = i < guaranteedInstallers && !boardFull;
       const roll = Math.random();
-      const targetRarity = roll < epicChance ? "epic" : roll < epicChance + rareChance ? "rare" : "common";
+      const targetRarity =
+        roll < mythicChance
+          ? "mythic"
+          : roll < mythicChance + epicChance
+          ? "epic"
+          : roll < mythicChance + epicChance + rareChance
+          ? "rare"
+          : "common";
 
       let pool = eligible.filter(
         (u) =>
@@ -498,7 +521,6 @@ export class PinballGame {
     return chosen;
   }
 
-  // Apply chosen upgrade live onto the active table WITHOUT resetting the ball!
   applyDraftUpgrade(upgradeId) {
     const s = this.state;
     const upg = UPGRADE_BY_ID[upgradeId];
@@ -506,7 +528,6 @@ export class PinballGame {
     s.runUpgrades[upgradeId] = (s.runUpgrades[upgradeId] || 0) + 1;
 
     if (upg) {
-      // 1. Install standard/special bouncers directly onto open playfield slots
       if (Array.isArray(upg.installs)) {
         for (const bType of upg.installs) {
           const slot = findOpenBouncerSlot(s.bouncers, s.portals, s.balls);
@@ -519,7 +540,6 @@ export class PinballGame {
         }
       }
 
-      // 2. Special board installations
       if (upg.specialInstall === "slingshots") {
         s.slingshotsInstalled = true;
         for (const sl of SLINGSHOTS) {
@@ -535,17 +555,21 @@ export class PinballGame {
           this._spawnShockwave(p.x, p.y, 6, 64, p.color, 4);
           this._spawnParticles(p.x, p.y, p.color, 14, 180);
         }
-        this._addFloatingText(250, 270, "PORTALES ACTIVADOS!", "#e879f9", 16);
+        this._addFloatingText(250, 270, "AGUJEROS DE GUSANO!", "#e879f9", 16);
       } else if (upg.specialInstall === "orbital") {
         const orb = createOrbitalBouncer(s.bouncers.length);
+        orb.baseScoreOverride = 14;
         s.bouncers.push(orb);
         this._spawnShockwave(orb.x, orb.y, 8, 74, "#10b981", 4);
         this._addFloatingText(orb.x, orb.y - 26, "+SATÉLITE!", "#10b981", 15);
       }
 
-      // 3. Immediate stat / synergy effects
       if (upgradeId === "boost_flippers") {
         this._rebuildFlippers();
+      } else if (upgradeId === "global_mult_boost") {
+        s.permanentRunMult = Number((s.permanentRunMult * 1.5).toFixed(3));
+        s.multiplier = Number((s.multiplier * 1.5).toFixed(2));
+        this._addFloatingText(250, 250, "MULT GLOBAL ×1.5!", "#c084fc", 18);
       } else if (upgradeId === "fast_overdrive") {
         s.overdriveMaxDuration = 9.0 + (s.runUpgrades.fast_overdrive || 0) * 3.0;
       } else if (upgradeId === "extra_ball_run") {
@@ -555,14 +579,13 @@ export class PinballGame {
       }
     }
 
-    // Advance level & refill balls WITHOUT touching any live ball in play!
+    // Advance level & refill balls WITHOUT resetting any live ball in flight!
     s.level += 1;
     s.prevTargetScore = s.targetScore;
     s.targetScore = getLevelTargetScore(s.level);
-    s.ballsLeft = s.maxBallsPerLevel; // Refill balls to full every level!
+    s.ballsLeft = s.maxBallsPerLevel;
     s.shieldCharges = Math.max(s.shieldCharges, s.runUpgrades.bottom_shield || 0);
 
-    // Every 5th level spawns a Boss Reactor Core without wiping your custom built bumpers!
     s.isBossLevel = s.level % 5 === 0;
     if (s.isBossLevel) {
       const boss = createBossCore(s.level);
@@ -573,15 +596,14 @@ export class PinballGame {
       this._addFloatingText(boss.x, boss.y - 46, "¡NÚCLEO JEFE!", "#f43f5e", 19);
     } else {
       s.boss = null;
-      s.levelName = `MESA CUSTOM · NV. ${s.level}`;
+      s.levelName = `SECTOR ${s.level} · CUSTOM`;
     }
 
     this.sound.playLevelUp();
     this._addFloatingText(250, 236, `BOLAS RECARGADAS (${s.ballsLeft})`, "#38bdf8", 15);
 
-    // Resume straight back into mid-flight action (NEVER resets the ball!)
     s.phase = s.balls.length > 0 ? "playing" : "aiming";
-    s.hitstopTimer = 0.08; // Crisp micro-beat so player sees the newly bolted bumper before ball resumes
+    s.hitstopTimer = 0.08;
     this._emitHudUpdate();
   }
 
@@ -623,7 +645,6 @@ export class PinballGame {
       if (sl.flash > 0) sl.flash = Math.max(0, sl.flash - dt * 6);
     }
 
-    // Freeze live balls cleanly in place while player picks their draft card!
     if (s.phase === "draft" || s.phase === "gameover" || s.phase === "menu") {
       return;
     }
@@ -669,23 +690,21 @@ export class PinballGame {
         ball.y += ball.vy * subDt;
         ball.spin += ball.spinVel * subDt;
 
-        // Walls & Arch
         collideBallWithTable(ball, (bObj, speed, wallType) => {
           this.sound.playWallHit(speed);
           if ((s.runUpgrades.wall_combo || 0) > 0 && wallType !== "guide" && speed > 140) {
             const stacks = s.runUpgrades.wall_combo;
             this._incrementCombo(1);
-            this._awardPoints(6 * stacks, bObj.x, bObj.y, "#38bdf8", false);
+            this._awardPoints(2 * stacks, bObj.x, bObj.y, "#38bdf8", false);
             this._spawnParticles(bObj.x, bObj.y, "#38bdf8", 5, 120);
           }
         });
 
-        // Slingshots (only once installed via Draft!)
         if (s.slingshotsInstalled) {
           collideBallWithSlingshots(ball, s.slingshotStates, (bObj, sling, cx, cy) => {
             const turboSling = s.runUpgrades.turbo_slings || 0;
             const comboAdd = turboSling > 0 ? 3 : 1;
-            const basePts = turboSling > 0 ? 36 : 12;
+            const basePts = turboSling > 0 ? 12 : 4;
             this._incrementCombo(comboAdd);
             this._awardPoints(basePts, cx, cy, "#fbbf24", turboSling > 0);
             if (turboSling > 0) this._addOverdrive(18);
@@ -695,17 +714,18 @@ export class PinballGame {
           });
         }
 
-        // Flippers — ALWAYS award +1 base point (+ boost_flippers stacks) on every bounce/strike!
+        // Flippers: +1 base point on Run 1 (+ shop flipperPower + draft boost_flippers!)
         const leftHit = collideBallWithFlipper(ball, s.flippers.left);
         const rightHit = collideBallWithFlipper(ball, s.flippers.right);
         if (leftHit || rightHit) {
           const isStrike = leftHit === "strike" || rightHit === "strike";
           if (ball.flipperScoreCooldown <= 0) {
             ball.flipperScoreCooldown = 0.16;
-            const flipBonus = (s.runUpgrades.boost_flippers || 0) * 4;
-            const basePts = 1 + flipBonus;
+            const shopFlipPts = this.save.data.upgrades.flipperPower || 0;
+            const runFlipPts = (s.runUpgrades.boost_flippers || 0) * 2;
+            const basePts = 1 + shopFlipPts + runFlipPts;
             this._incrementCombo(1);
-            this._addOverdrive(3.2 * (1 + (s.runUpgrades.fast_overdrive || 0) * 0.45));
+            this._addOverdrive(3.0 * (1 + (s.runUpgrades.fast_overdrive || 0) * 0.45));
             this._awardPoints(basePts, ball.x, ball.y - 18, "#7dd3fc", false);
             this.sound.playBouncerHit(s.combo, "standard", s.overdriveTimer > 0);
             this._spawnParticles(ball.x, ball.y + ball.radius, "#7dd3fc", isStrike ? 10 : 5, isStrike ? 200 : 120);
@@ -715,7 +735,6 @@ export class PinballGame {
           }
         }
 
-        // Installed Bouncers & Boss Core
         for (let j = 0; j < s.bouncers.length; j++) {
           const bouncer = s.bouncers[j];
           if (!bouncer.alive || bouncer.cooldown > 0) continue;
@@ -725,7 +744,6 @@ export class PinballGame {
           }
         }
 
-        // Installed Portals
         if (ball.portalCooldown <= 0 && s.portals.length >= 2) {
           for (const p of s.portals) {
             const dx = ball.x - p.x;
@@ -740,7 +758,6 @@ export class PinballGame {
           }
         }
 
-        // Bottom Emergency Laser Shield
         if (s.shieldCharges > 0 && ball.y + ball.radius >= 778 && ball.vy > 0 && ball.x > 148 && ball.x < 352) {
           s.shieldCharges--;
           ball.y = 768;
@@ -754,11 +771,9 @@ export class PinballGame {
         }
       }
 
-      // Check immediately if player crossed next level threshold -> pause mid-flight for Draft!
       if (this._checkLevelUp()) return;
     }
 
-    // Per-frame ball bookkeeping
     for (let i = s.balls.length - 1; i >= 0; i--) {
       const ball = s.balls[i];
       if (ball.portalCooldown > 0) ball.portalCooldown = Math.max(0, ball.portalCooldown - dt);
@@ -825,9 +840,9 @@ export class PinballGame {
     ball.portalCooldown = 0.42;
     ball.trail = [];
 
-    const portalPts = this.save.data.techUnlocks?.unlockPortals ? 50 : 25;
+    const portalPts = this.save.data.techUnlocks?.unlockPortals ? 24 : 12;
     this._incrementCombo(1);
-    this._awardPoints(portalPts, exit.x, exit.y - 18, "#e879f9", false);
+    this._awardPoints(portalPts * this.state.antimatterFactor, exit.x, exit.y - 18, "#e879f9", false);
     this.sound.playPortal();
     this._spawnShockwave(entry.x, entry.y, 10, 52, entry.color, 3);
     this._spawnShockwave(exit.x, exit.y, 10, 62, exit.color, 3.5);
@@ -849,27 +864,39 @@ export class PinballGame {
     s.totalRunHits++;
     ball.hitCount++;
 
-    const odMult = 1 + (s.runUpgrades.fast_overdrive || 0) * 0.45;
-    this._addOverdrive((isIndirect ? 2.8 : 4.8) * odMult);
+    // Mythic Antimatter Core: every bumper hit compounds +4% permanently!
+    const antiStacks = s.runUpgrades.antimatter_core || 0;
+    if (antiStacks > 0) {
+      s.antimatterFactor = Math.min(1e9, s.antimatterFactor * Math.pow(1.04, antiStacks));
+    }
 
-    const overclockMult = 1 + (s.runUpgrades.overclock_bumpers || 0) * 0.65;
+    const odMultCharge = 1 + (s.runUpgrades.fast_overdrive || 0) * 0.45;
+    this._addOverdrive((isIndirect ? 2.6 : 4.5) * odMultCharge);
+
+    // Exponential bumper overclock (1.6^stacks) + Antimatter compounding + Tech unlock bonus
+    const overclockMult = Math.pow(1.6, s.runUpgrades.overclock_bumpers || 0);
     let techBonus = 1.0;
-    if (bouncer.type === "prism" && tech.unlockPrism) techBonus = 1.25;
-    if (bouncer.type === "tesla" && tech.unlockTesla) techBonus = 1.25;
-    if (bouncer.type === "bomb" && tech.unlockBomb) techBonus = 1.25;
+    if (bouncer.type === "prism" && tech.unlockPrism) techBonus = 1.35;
+    if (bouncer.type === "tesla" && tech.unlockTesla) techBonus = 1.35;
+    if (bouncer.type === "bomb" && tech.unlockBomb) techBonus = 1.35;
+
+    // Chain Amp Epic upgrade multiplies indirect lightning/explosion hits by 2.2^stacks!
+    const chainAmp = isIndirect ? Math.pow(2.2, s.runUpgrades.chain_amp || 0) : 1.0;
 
     let basePts =
       (bouncer.baseScoreOverride || def.baseScore) *
       overclockMult *
+      s.antimatterFactor *
       techBonus *
+      chainAmp *
       (ballDef.scoreMult || 1.0) *
       (ball.isMini ? 0.72 : 1.0);
 
     let isCrit = false;
     const critStacks = s.runUpgrades.critical_resonance || 0;
-    if (critStacks > 0 && Math.random() < Math.min(0.65, 0.25 * critStacks)) {
+    if (critStacks > 0 && Math.random() < Math.min(0.65, 0.25 + (critStacks - 1) * 0.08)) {
       isCrit = true;
-      basePts *= 3.0;
+      basePts *= 4 + (critStacks - 1) * 3;
       this._triggerHitstop(0.02);
       this._addShake(6.5);
       this._spawnShockwave(bouncer.x, bouncer.y, bouncer.radius, 110, "#fbbf24", 4);
@@ -887,19 +914,28 @@ export class PinballGame {
 
     // === BOUNCER SPECIAL EFFECTS ===
     if (bouncer.type === "turbo") {
-      this._addFloatingText(bouncer.x, bouncer.y - 34, "TURBO +2!", "#f43f5e", 14);
+      this._addFloatingText(bouncer.x, bouncer.y - 34, "TURBO +2!", "#f97316", 14);
     } else if (bouncer.type === "multiplier") {
-      const addM = s.overdriveTimer > 0 ? 1.0 : def.multAdd;
-      s.multiplier = Number((s.multiplier + addM).toFixed(2));
-      this._addFloatingText(bouncer.x, bouncer.y - 34, `+${addM.toFixed(1)}x!`, "#10b981", 16);
+      const growth = this._getMultGrowthFactor();
+      const compStacks = s.runUpgrades.compound_mult || 0;
+      if (compStacks > 0) {
+        // Exponential compounding multiplier!
+        const factor = Math.pow(1.18, compStacks) * (1 + (growth - 1) * 0.25);
+        s.multiplier = Math.min(1e9, Number((s.multiplier * factor).toFixed(2)));
+        this._addFloatingText(bouncer.x, bouncer.y - 34, `×${factor.toFixed(2)} MULT!`, "#10b981", 16);
+      } else {
+        const addM = Number(((s.overdriveTimer > 0 ? 0.5 : def.multAdd) * growth).toFixed(2));
+        s.multiplier = Math.min(1e9, Number((s.multiplier + addM).toFixed(2)));
+        this._addFloatingText(bouncer.x, bouncer.y - 34, `+${addM.toFixed(2)}x!`, "#10b981", 15);
+      }
     } else if (bouncer.type === "coin") {
-      const coinMult = 1 + (this.save.data.upgrades.coinMult || 0) * 0.2;
-      const jackpot = s.combo >= 8;
+      const coinMult = Math.pow(1.32, this.save.data.upgrades.coinMult || 0);
+      const jackpot = s.combo >= 10;
       const coinGain = Math.max(1, Math.round((jackpot ? 4 : 2) * coinMult));
       s.runCoinsCollected += coinGain;
       this.sound.playCoin(Math.min(6, Math.floor(s.combo / 3)));
       if (jackpot) {
-        this._awardPoints(60 * overclockMult, bouncer.x, bouncer.y - 44, "#fde047", true);
+        this._awardPoints(22 * overclockMult * s.antimatterFactor, bouncer.x, bouncer.y - 44, "#fde047", true);
         this._addFloatingText(bouncer.x, bouncer.y - 62, `JACKPOT +${coinGain}🪙`, "#fbbf24", 16);
         this._triggerHitstop(0.018);
       } else {
@@ -908,7 +944,7 @@ export class PinballGame {
       if ((s.runUpgrades.explosive_gold || 0) > 0 && !isIndirect) {
         this.sound.playExplosion(0.8);
         this._spawnShockwave(bouncer.x, bouncer.y, 18, 150, "#fbbf24", 4.5);
-        this._triggerAreaBouncers(ball, bouncer.x, bouncer.y, 148, 0.9, null, bouncer.id);
+        this._triggerAreaBouncers(ball, bouncer.x, bouncer.y, 148, 1.0, null, bouncer.id);
       }
     } else if (bouncer.type === "prism") {
       bouncer.charges++;
@@ -921,12 +957,12 @@ export class PinballGame {
           this._spawnBall(bouncer.x, bouncer.y, Math.cos(ang) * spd, Math.sin(ang) * spd, false);
         }
         this.sound.playLevelUp();
-        this._spawnShockwave(bouncer.x, bouncer.y, 20, 140, "#c084fc", 4.5);
+        this._spawnShockwave(bouncer.x, bouncer.y, 20, 140, "#a855f7", 4.5);
         this._addFloatingText(bouncer.x, bouncer.y - 38, "MULTIBOLA!", "#e879f9", 18);
         this._triggerHitstop(0.02);
       }
     } else if (bouncer.type === "tesla" && !isIndirect) {
-      this._fireElectricChain(ball, bouncer, def.chainRange, def.chainCount, "#818cf8");
+      this._fireElectricChain(ball, bouncer, def.chainRange, def.chainCount, "#38bdf8");
     } else if (bouncer.type === "bomb") {
       bouncer.charges++;
       if (bouncer.charges >= bouncer.maxCharges) {
@@ -934,22 +970,23 @@ export class PinballGame {
         this.sound.playExplosion(1.1);
         this._triggerHitstop(0.024);
         this._addShake(11);
-        this._spawnShockwave(bouncer.x, bouncer.y, 20, def.explosionRadius, "#fb923c", 6);
+        this._spawnShockwave(bouncer.x, bouncer.y, 20, def.explosionRadius, "#f43f5e", 6);
         this._spawnParticles(bouncer.x, bouncer.y, "#fb923c", 32, 360);
-        this._awardPoints(def.explosionScore * overclockMult * techBonus, bouncer.x, bouncer.y - 38, "#fb923c", true);
+        this._awardPoints(def.explosionScore * overclockMult * s.antimatterFactor * techBonus, bouncer.x, bouncer.y - 38, "#fb923c", true);
         this._addFloatingText(bouncer.x, bouncer.y - 58, "SOBRECARGA!", "#fef08a", 18);
-        this._triggerAreaBouncers(ball, bouncer.x, bouncer.y, def.explosionRadius, 1.0, null, bouncer.id);
+        this._triggerAreaBouncers(ball, bouncer.x, bouncer.y, def.explosionRadius, 1.2, null, bouncer.id);
       }
     } else if (bouncer.type === "boss") {
-      const dmg = Math.max(1, Math.round((ball.mass || 1) * (1 + s.multiplier * 0.12) * (isCrit ? 2.2 : 1)));
+      const dmg = Math.max(1, Math.round((ball.mass || 1) * (1 + Math.log10(Math.max(1, s.multiplier))) * (isCrit ? 2.2 : 1)));
       bouncer.hp = Math.max(0, bouncer.hp - dmg);
       this._addFloatingText(bouncer.x, bouncer.y - 52, `-${dmg} HP`, "#fb7185", 16);
       if (bouncer.hp <= 0) {
         bouncer.alive = false;
         s.bossesDefeatedInRun++;
-        const bossBonus = Math.max(120, Math.round((s.targetScore - s.prevTargetScore) * 0.65));
-        this._awardPoints(bossBonus, bouncer.x, bouncer.y, "#fde047", true);
-        s.runCoinsCollected += Math.round(20 * (1 + (this.save.data.upgrades.coinMult || 0) * 0.2));
+        const bossBonus = Math.max(40, Math.round((s.targetScore - s.prevTargetScore) * 0.7));
+        this._awardPoints(bossBonus / Math.max(1, s.multiplier), bouncer.x, bouncer.y, "#fde047", true);
+        const coinMult = Math.pow(1.32, this.save.data.upgrades.coinMult || 0);
+        s.runCoinsCollected += Math.round(18 * coinMult);
         this.sound.playExplosion(1.25);
         this.sound.playLevelUp();
         this._triggerHitstop(0.028);
@@ -960,13 +997,13 @@ export class PinballGame {
       }
     }
 
-    // === BALL PASSIVES ===
+    // === BALL PASSIVES & MYTHIC TRIGGERS ===
     if (!isIndirect) {
-      if (ball.typeId === "tungsten" && impactSpeed >= (ballDef.shockwaveSpeedThreshold || 470)) {
+      if (ball.typeId === "tungsten" && impactSpeed >= (ballDef.shockwaveSpeedThreshold || 460)) {
         this.sound.playExplosion(0.7);
         this._spawnShockwave(bouncer.x, bouncer.y, 14, ballDef.shockwaveRadius, "#f59e0b", 4);
         this._addShake(5.5);
-        this._triggerAreaBouncers(ball, bouncer.x, bouncer.y, ballDef.shockwaveRadius, 0.75, null, bouncer.id);
+        this._triggerAreaBouncers(ball, bouncer.x, bouncer.y, ballDef.shockwaveRadius, 0.8, null, bouncer.id);
       }
 
       if (ball.typeId === "plasma" && !ball.isMini && ball.hitCount % (ballDef.splitEvery || 7) === 0 && s.balls.length < 7) {
@@ -978,28 +1015,28 @@ export class PinballGame {
       }
 
       if (ball.typeId === "volt") {
-        this._fireElectricChain(ball, bouncer, ballDef.arcRange || 175, ballDef.arcTargets || 2, "#38bdf8");
+        this._fireElectricChain(ball, bouncer, ballDef.arcRange || 185, ballDef.arcTargets || 2, "#38bdf8");
       }
 
       if (ball.typeId === "hyper") {
         ball.vx *= ballDef.speedGainPerHit || 1.045;
         ball.vy *= ballDef.speedGainPerHit || 1.045;
         clampBallSpeed(ball, TABLE.maxSpeed * 1.08);
-        s.multiplier = Number((s.multiplier + (ballDef.multGainPerHit || 0.14)).toFixed(2));
+        s.multiplier = Math.min(1e9, Number((s.multiplier + (ballDef.multGainPerHit || 0.18) * this._getMultGrowthFactor()).toFixed(2)));
       }
 
       if (ball.typeId === "nova" && !ball.isMini) {
-        ball.novaCharge = Math.min(100, ball.novaCharge + (ballDef.chargePerHit || 11) + Math.min(8, s.combo * 0.4));
+        ball.novaCharge = Math.min(100, ball.novaCharge + (ballDef.chargePerHit || 12) + Math.min(8, s.combo * 0.4));
         if (ball.novaCharge >= 100) {
           ball.novaCharge = 0;
           this.sound.playExplosion(1.2);
           this._triggerHitstop(0.025);
           this._addShake(12);
-          this._spawnShockwave(ball.x, ball.y, 18, ballDef.detonateRadius || 190, "#fb923c", 7);
+          this._spawnShockwave(ball.x, ball.y, 18, ballDef.detonateRadius || 195, "#fb923c", 7);
           this._spawnParticles(ball.x, ball.y, "#fef08a", 36, 380);
-          this._awardPoints(90 * overclockMult, ball.x, ball.y - 36, "#fef08a", true);
+          this._awardPoints(35 * overclockMult * s.antimatterFactor, ball.x, ball.y - 36, "#fef08a", true);
           this._addFloatingText(ball.x, ball.y - 56, "SUPERNOVA!", "#fb923c", 20);
-          this._triggerAreaBouncers(ball, ball.x, ball.y, ballDef.detonateRadius || 190, 2.5, null, bouncer.id);
+          this._triggerAreaBouncers(ball, ball.x, ball.y, ballDef.detonateRadius || 195, 3.0, null, bouncer.id);
         }
       }
 
@@ -1012,7 +1049,17 @@ export class PinballGame {
 
       const stormStacks = s.runUpgrades.chain_x5 || 0;
       if (stormStacks > 0 && s.multiplier >= 5.0) {
-        this._fireElectricChain(ball, bouncer, 175, stormStacks, "#38bdf8");
+        this._fireElectricChain(ball, bouncer, 185, stormStacks, "#38bdf8");
+      }
+
+      // Mythic Cadet Supernova: every 12 hits triggers EVERY bumper on board with x4 score!
+      const superStacks = s.runUpgrades.cadet_supernova || 0;
+      if (superStacks > 0 && s.totalRunHits % 12 === 0) {
+        this.sound.playExplosion(1.15);
+        this._addShake(10);
+        this._spawnShockwave(250, 330, 20, 320, "#f43f5e", 7);
+        this._addFloatingText(250, 220, "SUPERNOVA CADETE ×4!", "#fde047", 20);
+        this._triggerAreaBouncers(ball, 250, 330, 420, 4.0 * superStacks, null, bouncer.id);
       }
     }
 
@@ -1045,7 +1092,7 @@ export class PinballGame {
         hitAny = true;
         const pts = this._onBouncerHit(ball, b, 480, true);
         if (scoreScale > 1.0 && pts > 0) {
-          this._awardPoints(pts * (scoreScale - 1.0) / Math.max(1, this.state.multiplier), b.x, b.y - 28, "#fef08a", false);
+          this._awardPoints((pts * (scoreScale - 1.0)) / Math.max(1, this.state.multiplier), b.x, b.y - 28, "#fef08a", false);
         }
       }
     }
@@ -1059,19 +1106,23 @@ export class PinballGame {
     s.combo += amount;
     if (s.combo > s.maxCombo) s.maxCombo = s.combo;
 
-    if (s.combo % 4 === 0) {
-      s.multiplier = Number((s.multiplier + 0.25).toFixed(2));
+    // Modest base combo scaling (+0.15x every 6 hits) -> scales heavily with Shop multGrowth!
+    if (s.combo % 6 === 0) {
+      const add = Number((0.15 * this._getMultGrowthFactor()).toFixed(2));
+      s.multiplier = Math.min(1e9, Number((s.multiplier + add).toFixed(2)));
     }
 
+    // Mythic Quantum Singularity: every 10 combo MULTIPLIES active multiplier by 1.5^stacks!
     const singStacks = s.runUpgrades.combo_singularity || 0;
     if (singStacks > 0) {
-      const milestone = Math.floor(s.combo / 12);
+      const milestone = Math.floor(s.combo / 10);
       if (milestone > s.lastSingularityMilestone) {
         s.lastSingularityMilestone = milestone;
-        s.multiplier = Number((s.multiplier + 1.5 * singStacks).toFixed(2));
-        s.runCoinsCollected += 3 * singStacks;
+        const factor = Math.pow(1.5, singStacks);
+        s.multiplier = Math.min(1e9, Number((s.multiplier * factor).toFixed(2)));
+        s.runCoinsCollected += 4 * singStacks;
         this.sound.playCoin(5);
-        this._addFloatingText(250, 270, `SINGULARIDAD +${(1.5 * singStacks).toFixed(1)}x!`, "#fde047", 19);
+        this._addFloatingText(250, 260, `SINGULARIDAD ×${factor.toFixed(1)}!`, "#f43f5e", 20);
       }
     }
   }
@@ -1082,29 +1133,38 @@ export class PinballGame {
     s.overdriveCharge = Math.min(100, s.overdriveCharge + amount);
     if (s.overdriveCharge >= 100) {
       s.overdriveTimer = s.overdriveMaxDuration;
+
+      // Mythic Overdrive Loop: DOUBLES permanent run multiplier every time Overdrive triggers!
+      const loopStacks = s.runUpgrades.overdrive_loop || 0;
+      if (loopStacks > 0) {
+        const boost = Math.pow(2, loopStacks);
+        s.permanentRunMult = Math.min(1e7, s.permanentRunMult * boost);
+        s.multiplier = Math.min(1e9, Number((s.multiplier * boost).toFixed(2)));
+        this._addFloatingText(250, 232, `BUCLE OVERDRIVE ×${boost}!`, "#fde047", 21);
+      }
+
       this.sound.playOverdrive();
       this._triggerHitstop(0.022);
       this._addShake(9);
       this._spawnShockwave(250, 330, 30, 280, "#f472b6", 7);
-      this._addFloatingText(250, 270, "OVERDRIVE x2!", "#f472b6", 24);
+      this._addFloatingText(250, 270, `OVERDRIVE ×${s.overdriveMultiplier}!`, "#f472b6", 24);
     }
   }
 
   _awardPoints(basePoints, x, y, color, isBig = false) {
     const s = this.state;
-    const odMult = s.overdriveTimer > 0 ? 2.0 : 1.0;
+    const odMult = s.overdriveTimer > 0 ? s.overdriveMultiplier : 1.0;
     const total = Math.max(1, Math.round(basePoints * s.multiplier * odMult));
 
     s.totalScore += total;
     s.scorePop = 1.0;
 
-    const fontSize = isBig ? 19 : total >= 100 ? 16 : total >= 25 ? 14 : 13;
-    const label = isBig ? `+${total.toLocaleString("es-ES")}!` : `+${total.toLocaleString("es-ES")}`;
+    const fontSize = isBig ? 19 : total >= 10000 ? 18 : total >= 100 ? 15 : 13;
+    const label = isBig ? `+${formatScore(total)}!` : `+${formatScore(total)}`;
     this._addFloatingText(x, y, label, color, fontSize);
     return total;
   }
 
-  // Trigger seamless mid-flight Draft the moment player hits target score (NEVER resets balls!)
   _checkLevelUp() {
     const s = this.state;
     if (s.phase !== "playing") return false;
@@ -1112,15 +1172,15 @@ export class PinballGame {
     const scoreReached = s.totalScore >= s.targetScore;
     if (!bossDead && !scoreReached) return false;
 
-    // Immediately pause simulation mid-flight & open Draft!
     s.phase = "draft";
-    s.ballsLeft = s.maxBallsPerLevel; // Visual refill right away!
+    s.ballsLeft = s.maxBallsPerLevel;
     this.sound.playLevelUp();
     this._addShake(7);
     this._spawnShockwave(250, 330, 24, 260, "#10b981", 6);
     this._spawnParticles(250, 330, "#fbbf24", 28, 320);
 
-    const clearBonusCoins = Math.round((6 + s.level * 3) * (1 + (this.save.data.upgrades.coinMult || 0) * 0.2));
+    const coinMult = Math.pow(1.32, this.save.data.upgrades.coinMult || 0);
+    const clearBonusCoins = Math.round((8 + s.level * 5) * coinMult);
     s.runCoinsCollected += clearBonusCoins;
 
     this._updateBestStatsOnly();
@@ -1144,11 +1204,13 @@ export class PinballGame {
     const s = this.state;
     s.phase = "gameover";
 
-    const coinMult = 1 + (this.save.data.upgrades.coinMult || 0) * 0.2;
-    const scoreCoins = Math.floor(Math.sqrt(Math.max(0, s.totalScore)) * 1.1);
-    const levelCoins = Math.max(0, s.level - 1) * 14;
-    const comboCoins = Math.floor(s.maxCombo * 0.9);
-    const earnedCoins = Math.max(12, Math.round((scoreCoins + levelCoins + comboCoins) * coinMult) + s.runCoinsCollected);
+    const coinMult = Math.pow(1.32, this.save.data.upgrades.coinMult || 0);
+    // Fair smooth coin curve: Run 1 (~50-95 pts) earns ~25-48 coins -> instant first shop upgrade!
+    // Late game (millions of pts) earns thousands of coins to fund deep exponential upgrades!
+    const scoreCoins = Math.floor(Math.pow(Math.max(0, s.totalScore), 0.44) * 3.1);
+    const levelCoins = Math.max(0, s.level - 1) * 10;
+    const comboCoins = Math.floor(s.maxCombo * 0.8);
+    const earnedCoins = Math.max(15, Math.round((scoreCoins + levelCoins + comboCoins) * coinMult) + s.runCoinsCollected);
 
     const d = this.save.data;
     d.coins += earnedCoins;

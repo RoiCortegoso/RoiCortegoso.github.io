@@ -33,37 +33,53 @@ export function makeBouncer(type, x, y, extra = {}) {
 // Curated well-spaced mounting sockets around the central holographic score reactor (250, 330)
 // Ensures every bumper you install looks deliberate, balanced, symmetric-friendly, and NEVER obscures the huge center score!
 const MOUNT_SLOTS = [
-  // Upper crown ring (great immediate targets!)
+  // Upper crown ring (classic Space Cadet top bumper cluster!)
   { x: 250, y: 122 },
-  { x: 158, y: 162 },
-  { x: 342, y: 162 },
-  // Upper-mid flanks framing the big center score
-  { x: 108, y: 244 },
-  { x: 392, y: 244 },
-  { x: 178, y: 228 },
-  { x: 322, y: 228 },
-  // Side reactor guards
-  { x: 96, y: 344 },
-  { x: 404, y: 344 },
-  // Lower-mid tactical arcs above slingshots
-  { x: 146, y: 446 },
-  { x: 354, y: 446 },
-  { x: 250, y: 474 },
-  { x: 96, y: 438 },
-  { x: 404, y: 438 },
-  // Extra deep-run upper & mid spots
-  { x: 204, y: 108 },
-  { x: 296, y: 108 },
-  { x: 184, y: 520 },
-  { x: 316, y: 520 }
+  { x: 162, y: 166 },
+  { x: 338, y: 166 },
+  { x: 250, y: 204 },
+  // Upper-mid flanks above central mission ring
+  { x: 108, y: 248 },
+  { x: 392, y: 248 },
+  { x: 176, y: 266 },
+  { x: 324, y: 266 },
+  // Side guards framing the central mission ring (250, 408)
+  { x: 96, y: 368 },
+  { x: 404, y: 368 },
+  { x: 98, y: 458 },
+  { x: 402, y: 458 },
+  // Lower flanks above slingshots
+  { x: 146, y: 526 },
+  { x: 354, y: 526 },
+  // Extra deep-run upper spots
+  { x: 196, y: 108 },
+  { x: 304, y: 108 },
+  { x: 112, y: 168 },
+  { x: 388, y: 168 }
 ];
 
-// Cumulative score threshold needed to complete each level (never resets mid-run!)
+// Cumulative score threshold: tough 100 pts milestone on early runs, scaling smoothly into Millions!
 export function getLevelTargetScore(level) {
-  const early = [0, 5, 35, 120, 340, 850];
-  if (level <= 5) return early[level] || 5;
-  const raw = 850 * Math.pow(2.1, level - 5);
-  return Math.round(raw / 50) * 50;
+  const table = [
+    0,
+    5,        // Lv 1 (flippers only: 5 hits!)
+    18,       // Lv 2
+    45,       // Lv 3
+    100,      // Lv 4 (Classic Run #1 milestone!)
+    240,      // Lv 5 (Boss #1)
+    580,      // Lv 6
+    1450,     // Lv 7
+    3800,     // Lv 8
+    10500,    // Lv 9
+    30000,    // Lv 10 (Boss #2)
+    90000,    // Lv 11
+    280000,   // Lv 12
+    900000,   // Lv 13
+    3000000   // Lv 14 (3.0M!)
+  ];
+  if (level < table.length) return table[level] || 5;
+  const raw = 3000000 * Math.pow(3.2, level - 14);
+  return Math.round(raw / 100000) * 100000;
 }
 
 export function getLevelPrevTarget(level) {

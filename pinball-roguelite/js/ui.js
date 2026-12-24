@@ -7,7 +7,9 @@ import {
   RARITY_META,
   SHOP_STAT_UPGRADES,
   SHOP_TECH_UNLOCKS,
-  getUpgradeCost
+  getUpgradeCost,
+  formatScore,
+  formatMult
 } from "./config.js";
 import { BallShowcaseRack } from "./ballRack.js";
 
@@ -46,6 +48,14 @@ export class GameUI {
       hudOverdriveLabel: document.getElementById("hudOverdriveLabel"),
       hudCoins: document.getElementById("hudCoins"),
       hudRelics: document.getElementById("hudRelics"),
+
+      // Space Cadet Dot-Matrix Display Side Console
+      dmdBall: document.getElementById("dmdBall"),
+      dmdLevel: document.getElementById("dmdLevel"),
+      dmdScore: document.getElementById("dmdScore"),
+      dmdStatus: document.getElementById("dmdStatus"),
+      dmdMultLine: document.getElementById("dmdMultLine"),
+      dmdBoardLine: document.getElementById("dmdBoardLine"),
 
       // Action buttons
       btnAudio: document.getElementById("btnAudio"),
@@ -730,8 +740,8 @@ export class GameUI {
     this.el.hudLevel.classList.toggle("boss", s.isBossLevel);
     this.el.hudLevelName.textContent = s.levelName || "NOVA PINBALL";
 
-    this.el.hudScore.textContent = Math.floor(s.totalScore || 0).toLocaleString("es-ES");
-    this.el.hudTarget.textContent = `/ ${s.targetScore.toLocaleString("es-ES")}`;
+    this.el.hudScore.textContent = formatScore(s.totalScore || 0);
+    this.el.hudTarget.textContent = `/ ${formatScore(s.targetScore || 5)}`;
 
     const span = Math.max(1, s.targetScore - (s.prevTargetScore || 0));
     const pct = Math.min(100, Math.max(0, ((s.totalScore - (s.prevTargetScore || 0)) / span) * 100));
@@ -745,13 +755,31 @@ export class GameUI {
     this.el.hudBalls.innerHTML = ballsHtml;
 
     this.el.hudCombo.textContent = `${s.combo}`;
-    this.el.hudMult.textContent = `x${s.multiplier.toFixed(1)}`;
+    this.el.hudMult.textContent = formatMult(s.multiplier || 1.0);
     this.el.hudMult.classList.toggle("hot", s.multiplier >= 4);
 
     const isOd = s.overdriveTimer > 0;
     this.el.hudOverdriveFill.style.width = `${Math.min(100, s.overdriveCharge).toFixed(1)}%`;
     this.el.hudOverdriveFill.classList.toggle("fever", isOd);
-    this.el.hudOverdriveLabel.textContent = isOd ? `OVERDRIVE ${s.overdriveTimer.toFixed(1)}s` : "OVERDRIVE";
+    this.el.hudOverdriveLabel.textContent = isOd ? `OVERDRIVE ×${s.overdriveMultiplier || 2} ${s.overdriveTimer.toFixed(1)}s` : "OVERDRIVE";
+
+    // Sync classic Space Cadet Dot-Matrix Side Console
+    if (this.el.dmdScore) {
+      this.el.dmdScore.textContent = formatScore(s.totalScore || 0);
+      this.el.dmdBall.textContent = `${s.ballsLeft}`;
+      this.el.dmdLevel.textContent = `${s.level}`;
+      this.el.dmdStatus.textContent = isOd
+        ? `OVERDRIVE ×${s.overdriveMultiplier || 2} ACTIVO!`
+        : s.isBossLevel
+        ? `JEFE ACTIVO · META ${formatScore(s.targetScore)}`
+        : `MISIÓN NV.${s.level} · META ${formatScore(s.targetScore)}`;
+      this.el.dmdMultLine.textContent = `MULT ${formatMult(s.multiplier || 1.0)} · COMBO ${s.combo}`;
+      const bCount = s.bouncers.filter((b) => b.alive).length;
+      this.el.dmdBoardLine.textContent =
+        bCount === 0
+          ? "PALAS: +1 PT · SIN BUMPERS"
+          : `${bCount} BUMPERS · ${s.slingshotsInstalled ? "SLINGS ON" : "SIN SLINGS"}`;
+    }
 
     const nudgeReady = s.nudgeCooldown <= 0 && s.phase === "playing";
     this.el.btnNudge.disabled = !nudgeReady;
@@ -759,7 +787,7 @@ export class GameUI {
       ? `<span class="btn-led amber"></span><span>${s.nudgeCooldown.toFixed(0)}s</span>`
       : `<span class="btn-led amber"></span><span>⚡ NUDGE</span>`;
 
-    this.el.hudCoins.textContent = (this.save.data.coins + s.runCoinsCollected).toLocaleString("es-ES");
+    this.el.hudCoins.textContent = formatScore(this.save.data.coins + s.runCoinsCollected, 100_000);
 
     const relicEntries = Object.entries(s.runUpgrades);
     if (relicEntries.length === 0) {
