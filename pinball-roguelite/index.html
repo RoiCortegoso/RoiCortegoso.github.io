@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>NOVA PINBALL · Roguelite Arcade 3D</title>
+  <meta name="description" content="NOVA PINBALL — Pinball Roguelite arcade 2.5D con físicas de alta precisión, 6 bolas únicas, sinergias rotas, jefes y tienda permanente." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='32%25' cy='30%25' r='68%25'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='40%25' stop-color='%2338bdf8'/%3E%3Cstop offset='85%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%23050810'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%2306090f'/%3E%3Ccircle cx='32' cy='32' r='22' fill='url(%23g)'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Compact Arcade Header + HUD -->
+    <header class="hud-bar">
+      <div class="hud-left">
+        <a class="hub-back" href="../" title="Volver a RoiCortegoso.github.io">←<span class="hub-text"> Hub</span></a>
+        <div class="level-pill">
+          <span class="level-badge" id="hudLevel">NV. 1</span>
+          <span class="level-name" id="hudLevelName">NOVA PINBALL</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="score-line">
+          <span class="score-val" id="hudScore">0</span>
+          <span class="score-target" id="hudTarget">/ 2.400</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="hudProgressFill"></div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="coin-pill" title="Monedas">
+          <span class="coin-dot">🪙</span>
+          <span id="hudCoins">0</span>
+        </div>
+        <button class="icon-btn" id="btnSpeed" type="button" title="Velocidad x2">1x</button>
+        <button class="icon-btn" id="btnAudio" type="button" title="Silenciar sonido">🔊</button>
+        <button class="icon-btn" id="btnSettings" type="button" title="Ajustes y Guardado">⚙️</button>
+        <button class="icon-btn" id="btnMenuQuick" type="button" title="Menú principal">☰</button>
+      </div>
+    </header>
+
+    <!-- Sub-HUD Strip: Balls, Combo, Multiplier, Overdrive -->
+    <section class="telemetry-bar" aria-label="Estado de partida">
+      <div class="tele-block">
+        <span class="tele-lbl">BOLAS</span>
+        <div class="balls-pips" id="hudBalls"></div>
+      </div>
+      <div class="tele-block">
+        <span class="tele-lbl">COMBO</span>
+        <span class="tele-val combo-val" id="hudCombo">0</span>
+      </div>
+      <div class="tele-block">
+        <span class="tele-lbl">MULT</span>
+        <span class="tele-val mult-val" id="hudMult">x1.0</span>
+      </div>
+      <div class="tele-block overdrive-block">
+        <span class="tele-lbl" id="hudOverdriveLabel">OVERDRIVE</span>
+        <div class="overdrive-track">
+          <div class="overdrive-fill" id="hudOverdriveFill"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Stage: Playfield + Desktop Side Telemetry -->
+    <main class="stage-layout">
+      <!-- Left Desktop Info Panel (hidden on narrow mobile) -->
+      <aside class="side-panel side-left" aria-label="Leyenda de controles">
+        <div class="panel-card">
+          <h3>CONTROLES</h3>
+          <ul class="key-list">
+            <li><kbd>Arrastrar</kbd><span>Apuntar y lanzar</span></li>
+            <li><kbd>A</kbd> / <kbd>←</kbd><span>Flipper izquierdo</span></li>
+            <li><kbd>D</kbd> / <kbd>→</kbd><span>Flipper derecho</span></li>
+            <li><kbd>Espacio</kbd><span>Lanzar / Nudge</span></li>
+          </ul>
+          <p class="side-tip">En móvil: arrastra para lanzar y toca mitad izquierda o derecha para los flippers.</p>
+        </div>
+
+        <div class="panel-card">
+          <h3>MEJORAS ACTIVAS</h3>
+          <div class="relics-wrap" id="hudRelics">
+            <span class="relic-empty">Sin mejoras activas</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center 2.5D Pinball Cabinet Playfield -->
+      <section class="cabinet-wrap">
+        <div class="canvas-holder">
+          <canvas id="pinballCanvas" aria-label="Mesa de Pinball Roguelite 2.5D"></canvas>
+        </div>
+      </section>
+
+      <!-- Right Desktop Bouncer Legend (hidden on narrow mobile) -->
+      <aside class="side-panel side-right" aria-label="Tipos de bouncers">
+        <div class="panel-card">
+          <h3>ELEMENTOS</h3>
+          <ul class="legend-list">
+            <li><span class="dot c-std"></span><div><strong>Estándar</strong><small>Rebote elástico firme</small></div></li>
+            <li><span class="dot c-turbo"></span><div><strong>Turbo</strong><small>Disparo veloz · +2 Combo</small></div></li>
+            <li><span class="dot c-mult"></span><div><strong>Multiplicador</strong><small>+0.5x / +1.0x global</small></div></li>
+            <li><span class="dot c-coin"></span><div><strong>Dorado</strong><small>Monedas + Jackpot en combo</small></div></li>
+            <li><span class="dot c-prism"></span><div><strong>Prisma</strong><small>3 golpes → Multibola</small></div></li>
+            <li><span class="dot c-tesla"></span><div><strong>Tesla</strong><small>Rayo en cadena cercano</small></div></li>
+            <li><span class="dot c-bomb"></span><div><strong>Bomba</strong><small>3 golpes → Explosión área</small></div></li>
+            <li><span class="dot c-portal"></span><div><strong>Portales</strong><small>Teletransporte cuántico</small></div></li>
+          </ul>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Tactile Bottom Control Dock (Mobile-first + clickable on PC) -->
+    <footer class="controls-dock">
+      <button class="flipper-pad" id="btnFlipLeft" type="button">
+        <span class="pad-arrow">◀</span>
+        <span>FLIPPER IZQ</span>
+      </button>
+      <button class="nudge-btn" id="btnNudge" type="button" disabled>⚡ NUDGE</button>
+      <button class="flipper-pad" id="btnFlipRight" type="button">
+        <span>FLIPPER DER</span>
+        <span class="pad-arrow">▶</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- ================= OVERLAY: START MENU / HANGAR ================= -->
+  <div class="overlay" id="overlayMenu" role="dialog" aria-modal="true" aria-label="Menú principal Nova Pinball">
+    <div class="modal-card menu-modal">
+      <div class="menu-header">
+        <p class="eyebrow">ARCADE ROGUELITE · 2.5D</p>
+        <h1 class="game-title">NOVA <span>PINBALL</span></h1>
+        <p class="menu-tagline">Encadena combos infinitos, rompe el tablero con sinergias y conquista los reactores jefe.</p>
+      </div>
+
+      <div class="menu-stats-strip">
+        <div class="mstat"><span>MONEDAS</span><strong class="gold" id="menuCoins">0</strong></div>
+        <div class="mstat"><span>RÉCORD</span><strong id="menuHighScore">0</strong></div>
+        <div class="mstat"><span>NIVEL MÁX</span><strong id="menuBestLevel">Nv.1</strong></div>
+        <div class="mstat"><span>COMBO MÁX</span><strong id="menuBestCombo">0x</strong></div>
+      </div>
+
+      <div class="hangar-section">
+        <div class="section-row">
+          <span class="section-title">SELECCIONA TU BOLA</span>
+          <span class="section-hint">6 esferas únicas</span>
+        </div>
+        <div class="ball-carousel" id="ballCarousel"></div>
+        <div class="selected-ball-info" id="selectedBallInfo"></div>
+      </div>
+
+      <div class="menu-actions">
+        <button class="btn-primary-neon" id="btnPlayRun" type="button">▶ JUGAR PARTIDA</button>
+        <div class="menu-sub-actions">
+          <button class="btn-secondary" id="btnOpenShop" type="button">🛒 TIENDA PERMANENTE</button>
+          <button class="btn-secondary" id="btnOpenSettingsFromMenu" type="button">💾 GUARDADO / AJUSTES</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= OVERLAY: PERMANENT SHOP ================= -->
+  <div class="overlay hidden" id="overlayShop" role="dialog" aria-modal="true" aria-label="Tienda permanente">
+    <div class="modal-card shop-modal">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">META-PROGRESIÓN</p>
+          <h2>TIENDA PERMANENTE</h2>
+        </div>
+        <div class="shop-coins-pill">🪙 <strong id="shopCoins">0</strong></div>
+      </div>
+
+      <div class="shop-tabs" role="tablist">
+        <button class="shop-tab active" data-tab="balls" type="button">Bolas (6)</button>
+        <button class="shop-tab" data-tab="stats" type="button">Mejoras</button>
+        <button class="shop-tab" data-tab="tech" type="button">Tablero</button>
+      </div>
+
+      <div class="shop-grid" id="shopGrid"></div>
+
+      <div class="modal-foot">
+        <button class="btn-secondary" id="btnCloseShop" type="button">← Volver al Hangar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= OVERLAY: LEVEL-UP ROGUELITE DRAFT ================= -->
+  <div class="overlay hidden" id="overlayDraft" role="dialog" aria-modal="true" aria-label="Mejoras de subida de nivel">
+    <div class="modal-card draft-modal">
+      <div class="draft-head">
+        <p class="eyebrow">SUBIDA DE NIVEL · DRAFT ROGUELITE</p>
+        <h2>ELIGE TU MEJORA</h2>
+        <p class="draft-sub" id="draftSubtitle">Nivel completado · Elige 1 carta</p>
+      </div>
+      <div class="draft-cards" id="draftCards"></div>
+    </div>
+  </div>
+
+  <!-- ================= OVERLAY: RUN SUMMARY ================= -->
+  <div class="overlay hidden" id="overlaySummary" role="dialog" aria-modal="true" aria-label="Resumen de partida">
+    <div class="modal-card summary-modal">
+      <div class="summary-badge" id="summaryBadge">FIN DE LA PARTIDA</div>
+      <div class="summary-score-wrap">
+        <span class="summary-score-lbl">PUNTUACIÓN TOTAL</span>
+        <strong class="summary-score-val" id="summaryScore">0</strong>
+      </div>
+
+      <div class="summary-grid">
+        <div class="sum-box"><span>NIVEL ALCANZADO</span><strong id="summaryLevel">Nivel 1</strong></div>
+        <div class="sum-box"><span>COMBO MÁXIMO</span><strong id="summaryCombo">0x</strong></div>
+        <div class="sum-box highlight"><span>MONEDAS GANADAS</span><strong id="summaryCoins">+0</strong></div>
+        <div class="sum-box"><span>SALDO TOTAL</span><strong id="summaryTotalCoins">0 🪙</strong></div>
+      </div>
+
+      <div class="summary-actions">
+        <button class="btn-primary-neon" id="btnSummaryRetry" type="button">↻ OTRA PARTIDA</button>
+        <div class="menu-sub-actions">
+          <button class="btn-secondary" id="btnSummaryShop" type="button">🛒 IR A LA TIENDA</button>
+          <button class="btn-secondary" id="btnSummaryMenu" type="button">☰ HANGAR</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= OVERLAY: SETTINGS & SAVE FILE SYSTEM ================= -->
+  <div class="overlay hidden" id="overlaySettings" role="dialog" aria-modal="true" aria-label="Ajustes y gestión de guardado">
+    <div class="modal-card settings-modal">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">SISTEMA & PERSISTENCIA</p>
+          <h2>AJUSTES Y GUARDADO</h2>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h3>Audio Procedural</h3>
+        <div class="audio-row">
+          <label for="volumeSlider">Volumen maestro</label>
+          <input type="range" id="volumeSlider" min="0" max="100" value="72" />
+          <span id="volumeVal">72%</span>
+        </div>
+        <label class="toggle-row">
+          <input type="checkbox" id="muteCheckbox" />
+          <span>Silenciar efectos de sonido</span>
+        </label>
+      </div>
+
+      <div class="settings-section">
+        <h3>Archivo de Guardado (Auto-Save + Backup JSON)</h3>
+        <p class="settings-note">Tu progreso se guarda automáticamente en este navegador. Puedes exportarlo como archivo <code>.json</code> para hacer copia de seguridad o pasar tu partida entre PC y móvil.</p>
+        <div class="save-actions">
+          <button class="btn-secondary" id="btnExportSave" type="button">⬇ Descargar Guardado (.json)</button>
+          <button class="btn-secondary" id="btnImportSave" type="button">⬆ Cargar Guardado (.json)</button>
+          <input type="file" id="importFileInput" accept=".json,application/json" hidden />
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h3>Estadísticas Globales</h3>
+        <div class="settings-stats-grid" id="settingsStats"></div>
+      </div>
+
+      <div class="settings-danger">
+        <button class="btn-danger" id="btnResetSave" type="button">Reiniciar Progreso</button>
+      </div>
+
+      <div class="modal-foot split">
+        <button class="btn-secondary hidden" id="btnResumeOrMenu" type="button">Abandonar al Hangar</button>
+        <button class="btn-primary-neon sm" id="btnCloseSettings" type="button">Volver</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Feedback -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

@@ -67,7 +67,7 @@
               <p class="section-kicker">GitHub Pages</p>
               <h2>Proyectos</h2>
             </div>
-            <span class="section-note" id="projectCount">5 apps</span>
+            <span class="section-note" id="projectCount">8 apps</span>
           </div>
 
           <div class="projects-grid" id="projectsGrid" aria-label="Proyectos publicados en GitHub Pages"></div>
@@ -94,6 +94,13 @@
     ]);
 
     const CURATED_PROJECTS = {
+      "pinball-roguelite": {
+        title: "Nova Pinball",
+        tag: "Roguelite · 2.5D",
+        description: "Pinball roguelite arcade 2.5D con físicas de precisión, 6 bolas únicas, sinergias rotas, jefes y tienda permanente.",
+        localPath: "./pinball-roguelite/",
+        repoUrl: "https://github.com/RoiCortegoso/RoiCortegoso.github.io/tree/main/pinball-roguelite"
+      },
       "fondo-autonomo": {
         title: "Aurelia Quant 1",
         tag: "Quant · V1",
@@ -131,7 +138,12 @@
       }
     };
 
+    const LOCAL_PROJECTS = [
+      { name: "pinball-roguelite" }
+    ];
+
     const PROJECT_ORDER = [
+      "pinball-roguelite",
       "study-tracker",
       "pianoflow",
       "fondo-autonomo",
@@ -193,8 +205,8 @@
         const title = meta.title || formatRepoTitle(repo.name);
         const tag = meta.tag || repo.language || "Pages";
         const desc = meta.description || repo.description || "Proyecto en GitHub Pages.";
-        const pagesUrl = `https://${GITHUB_USER.toLowerCase()}.github.io/${encodeURIComponent(repo.name)}/`;
-        const repoUrl = repo.html_url || `https://github.com/${GITHUB_USER}/${encodeURIComponent(repo.name)}`;
+        const pagesUrl = meta.localPath || `https://${GITHUB_USER.toLowerCase()}.github.io/${encodeURIComponent(repo.name)}/`;
+        const repoUrl = meta.repoUrl || repo.html_url || `https://github.com/${GITHUB_USER}/${encodeURIComponent(repo.name)}`;
         const num = String(idx + 1).padStart(2, "0");
 
         return `
@@ -239,6 +251,12 @@
           const key = String(r.name || "").toLowerCase();
           return r.has_pages && !r.archived && !EXCLUDED_REPOS.has(key) && !key.includes("soularchitect");
         });
+        const existingNames = new Set(pagesRepos.map((r) => String(r.name || "").toLowerCase()));
+        for (const localProj of LOCAL_PROJECTS) {
+          if (!existingNames.has(localProj.name.toLowerCase())) {
+            pagesRepos.push(localProj);
+          }
+        }
         if (pagesRepos.length > 0) {
           pagesRepos.sort((a, b) => {
             const ia = PROJECT_ORDER.indexOf(a.name.toLowerCase());
