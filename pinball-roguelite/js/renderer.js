@@ -351,6 +351,9 @@ export class PinballRenderer {
     // 1. Semi-realistic Titanium/Carbon Playfield Deck + Dynamic Floor Lighting
     this._drawCabinetBase(ctx, state);
 
+    // 1b. HUGE Recessed Holographic Center Score, Multiplier & Combo Reactor Display
+    this._drawCenterReactorHud(ctx, state);
+
     // 2. Bottom Emergency Laser Barrier
     if (state.shieldCharges > 0) {
       this._drawEmergencyShield(ctx, state);
@@ -366,8 +369,10 @@ export class PinballRenderer {
       this._drawAimVisuals(ctx, state);
     }
 
-    // 5. Cast-Aluminum Slingshots with Rubber Bands & Steel Posts
-    this._drawSlingshots(ctx, state);
+    // 5. Cast-Aluminum Slingshots (only once installed via Draft!)
+    if (state.slingshotsInstalled) {
+      this._drawSlingshots(ctx, state);
+    }
 
     // 6. Semi-Realistic Pop-Bumpers & Boss Reactor Core
     for (const b of state.bouncers) {
@@ -641,6 +646,112 @@ export class PinballRenderer {
     }
   }
 
+  // HUGE Recessed Center Holographic Score, Multiplier, Combo & Level Ring Display
+  _drawCenterReactorHud(ctx, state) {
+    const cx = 250;
+    const cy = 330;
+    const ringR = 96;
+    const isFever = state.overdriveTimer > 0;
+    const pop = 1 + (state.scorePop || 0) * 0.14;
+
+    const span = Math.max(1, state.targetScore - (state.prevTargetScore || 0));
+    const progress = Math.max(0, Math.min(1, (state.totalScore - (state.prevTargetScore || 0)) / span));
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Dark smoked glass circular recess inside the titanium reactor rings for maximum legibility
+    const dishGrad = ctx.createRadialGradient(0, 0, 8, 0, 0, ringR + 6);
+    dishGrad.addColorStop(0, isFever ? "rgba(38, 10, 44, 0.84)" : "rgba(6, 12, 22, 0.82)");
+    dishGrad.addColorStop(0.82, "rgba(5, 9, 17, 0.72)");
+    dishGrad.addColorStop(1, "rgba(5, 9, 17, 0)");
+    ctx.fillStyle = dishGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, ringR + 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Recessed progress track ring
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.2)";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Luminous progress arc toward next level
+    if (progress > 0.002) {
+      ctx.save();
+      ctx.strokeStyle = isFever ? "#f472b6" : state.isBossLevel ? "#f43f5e" : "#38bdf8";
+      ctx.shadowColor = ctx.strokeStyle;
+      ctx.shadowBlur = 14;
+      ctx.lineWidth = 6;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(0, 0, ringR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Subtle inner hairline reticle
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(0, 0, ringR - 11, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    // Top Label: Level & Target
+    ctx.font = "700 11px 'JetBrains Mono', monospace";
+    ctx.fillStyle = state.isBossLevel ? "#fda4af" : "rgba(186, 230, 253, 0.78)";
+    const lvlTxt = state.isBossLevel
+      ? `JEFE ${state.level} · META ${state.targetScore.toLocaleString("es-ES")}`
+      : `NIVEL ${state.level} · META ${state.targetScore.toLocaleString("es-ES")}`;
+    ctx.fillText(lvlTxt, 0, -54);
+
+    // HUGE Center Score Number with punchy hit pop!
+    const scoreStr = Math.floor(state.totalScore || 0).toLocaleString("es-ES");
+    const scoreFontSize = scoreStr.length >= 8 ? 34 : scoreStr.length >= 6 ? 42 : scoreStr.length >= 4 ? 52 : 62;
+    ctx.save();
+    ctx.translate(0, -6);
+    ctx.scale(pop, pop);
+    ctx.font = `800 ${scoreFontSize}px 'Space Grotesk', sans-serif`;
+    ctx.shadowColor = isFever ? "rgba(244, 114, 182, 0.75)" : "rgba(56, 189, 248, 0.65)";
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillText(scoreStr, 0, 0);
+    ctx.restore();
+
+    // BIG Multiplier Readout right beneath the huge score
+    const multVal = state.multiplier || 1.0;
+    const multColor = isFever ? "#f472b6" : multVal >= 4 ? "#fbbf24" : "#34d399";
+    ctx.save();
+    ctx.font = "800 28px 'JetBrains Mono', monospace";
+    ctx.shadowColor = multColor;
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = multColor;
+    ctx.fillText(`×${multVal.toFixed(1)}`, 0, 40);
+    ctx.restore();
+
+    // Combo / Overdrive Status Line at bottom of reactor
+    ctx.font = "700 12px 'JetBrains Mono', monospace";
+    if (isFever) {
+      ctx.fillStyle = "#fde047";
+      ctx.fillText(`🔥 OVERDRIVE ×2 · ${state.overdriveTimer.toFixed(1)}s`, 0, 68);
+    } else if (state.combo > 0) {
+      ctx.fillStyle = state.combo >= 10 ? "#fbbf24" : "#7dd3fc";
+      ctx.fillText(`COMBO ${state.combo}`, 0, 68);
+    } else if (state.bouncers.length === 0) {
+      ctx.fillStyle = "rgba(148, 163, 184, 0.72)";
+      ctx.fillText("PALAS: +1 PT", 0, 68);
+    } else {
+      ctx.fillStyle = "rgba(148, 163, 184, 0.55)";
+      ctx.fillText(`${state.bouncers.filter((b) => b.alive).length} BUMPERS`, 0, 68);
+    }
+
+    ctx.restore();
+  }
+
   _drawEmergencyShield(ctx, state) {
     const pulse = 0.72 + Math.sin(state.time * 7) * 0.25;
     const y = 782;
@@ -784,8 +895,9 @@ export class PinballRenderer {
     const def = BOUNCER_TYPES[b.type] || BOUNCER_TYPES.standard;
     const isBoss = b.type === "boss";
     const flash = b.hitFlash;
-    const sx = 1 + b.squash * 0.2;
-    const sy = 1 - b.squash * 0.16;
+    const spawnScale = b.spawnAnim > 0 ? 1 + Math.sin(b.spawnAnim * Math.PI) * 0.45 : 1;
+    const sx = (1 + b.squash * 0.2) * spawnScale;
+    const sy = (1 - b.squash * 0.16) * spawnScale;
     const r = b.radius;
 
     ctx.save();

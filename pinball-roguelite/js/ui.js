@@ -647,18 +647,19 @@ export class GameUI {
   }
 
   openDraft(choices, clearedLevel) {
-    this.el.draftSubtitle.textContent = `Nivel ${clearedLevel} completado · Elige 1 mejora para el Nivel ${clearedLevel + 1}`;
+    this.el.draftSubtitle.textContent = `¡Nivel ${clearedLevel} superado! Bolas recargadas · Instala un bumper o mejora (la bola sigue en vuelo)`;
     this.el.draftCards.innerHTML = choices
       .map((u) => {
         const rm = RARITY_META[u.rarity] || RARITY_META.common;
         const stacks = this.game.state.runUpgrades[u.id] || 0;
+        const catTag = u.category === "bumper" ? "MESA" : "SINERGIA";
         return `
           <button class="phys-btn draft-card rarity-${u.rarity}" data-draft-id="${u.id}" style="--rarity-color:${rm.color};--rarity-border:${rm.border};" type="button">
-            <span class="draft-rarity">${rm.label}${stacks > 0 ? ` · NV.${stacks + 1}` : ""}</span>
+            <span class="draft-rarity">${rm.label} · ${catTag}${stacks > 0 ? ` · NV.${stacks + 1}` : ""}</span>
             <span class="draft-icon">${u.icon}</span>
             <h4>${u.name}</h4>
             <p>${u.desc}</p>
-            <span class="draft-pick">MONTAR MÓDULO →</span>
+            <span class="draft-pick">${u.category === "bumper" ? "INSTALAR EN MESA →" : "MONTAR MÓDULO →"}</span>
           </button>
         `;
       })
@@ -729,10 +730,11 @@ export class GameUI {
     this.el.hudLevel.classList.toggle("boss", s.isBossLevel);
     this.el.hudLevelName.textContent = s.levelName || "NOVA PINBALL";
 
-    this.el.hudScore.textContent = s.levelScore.toLocaleString("es-ES");
+    this.el.hudScore.textContent = Math.floor(s.totalScore || 0).toLocaleString("es-ES");
     this.el.hudTarget.textContent = `/ ${s.targetScore.toLocaleString("es-ES")}`;
 
-    const pct = Math.min(100, (s.levelScore / Math.max(1, s.targetScore)) * 100);
+    const span = Math.max(1, s.targetScore - (s.prevTargetScore || 0));
+    const pct = Math.min(100, Math.max(0, ((s.totalScore - (s.prevTargetScore || 0)) / span) * 100));
     this.el.hudProgressFill.style.width = `${pct.toFixed(1)}%`;
 
     const totalDots = Math.max(s.maxBallsPerLevel, s.ballsLeft);
