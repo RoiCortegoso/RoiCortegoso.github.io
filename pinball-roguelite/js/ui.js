@@ -7,6 +7,7 @@ import {
   RARITY_META,
   SHOP_STAT_UPGRADES,
   SHOP_TECH_UNLOCKS,
+  SCORE_MILESTONES,
   getUpgradeCost,
   formatScore,
   formatMult
@@ -57,6 +58,13 @@ export class GameUI {
       dmdMultLine: document.getElementById("dmdMultLine"),
       dmdBoardLine: document.getElementById("dmdBoardLine"),
 
+      // Manual 3D Placement Bar
+      placementBar: document.getElementById("placementBar"),
+      placementTitle: document.getElementById("placementTitle"),
+      placementHint: document.getElementById("placementHint"),
+      btnPlaceConfirm: document.getElementById("btnPlaceConfirm"),
+      btnPlaceAuto: document.getElementById("btnPlaceAuto"),
+
       // Action buttons
       btnAudio: document.getElementById("btnAudio"),
       btnSpeed: document.getElementById("btnSpeed"),
@@ -93,10 +101,12 @@ export class GameUI {
       // Draft contents
       draftSubtitle: document.getElementById("draftSubtitle"),
       draftCards: document.getElementById("draftCards"),
+      btnDraftReroll: document.getElementById("btnDraftReroll"),
 
       // Summary contents
       summaryBadge: document.getElementById("summaryBadge"),
       summaryScore: document.getElementById("summaryScore"),
+      summaryMilestone: document.getElementById("summaryMilestone"),
       summaryLevel: document.getElementById("summaryLevel"),
       summaryCombo: document.getElementById("summaryCombo"),
       summaryCoins: document.getElementById("summaryCoins"),
@@ -243,6 +253,28 @@ export class GameUI {
       this.previewBallId = this.save.data.selectedBall;
       this.refreshMenu();
       this.openOverlay("menu");
+    });
+
+    // Manual 3D Placement Bar actions
+    this.el.btnPlaceConfirm.addEventListener("click", () => {
+      this.sound.unlock();
+      this.game.confirmCurrentPlacement();
+    });
+
+    this.el.btnPlaceAuto.addEventListener("click", () => {
+      this.sound.unlock();
+      this.game.autoPlaceRemaining();
+    });
+
+    // Draft Reroll switch
+    this.el.btnDraftReroll.addEventListener("click", () => {
+      this.sound.unlock();
+      const fresh = this.game.rerollDraft();
+      if (fresh) {
+        this._renderDraftCards(fresh);
+      } else {
+        this.showToast("Monedas insuficientes para Reroll.", "error");
+      }
     });
 
     // Summary buttons
@@ -656,20 +688,48 @@ export class GameUI {
     }
   }
 
+  updatePlacementBar(pl) {
+    if (!this.el.placementBar) return;
+    if (!pl || !pl.active || !pl.queue || !pl.queue[pl.index]) {
+      this.el.placementBar.classList.add("hidden");
+      return;
+    }
+
+    const item = pl.queue[pl.index];
+    this.el.placementBar.classList.remove("hidden");
+    this.el.placementTitle.textContent = `COLOCAR ${item.label || "BUMPER"} (${pl.index + 1}/${pl.queue.length})`;
+    this.el.placementHint.textContent = pl.valid
+      ? "Haz clic o pulsa ✓ COLOCAR AQUÍ · La bola sigue congelada en vuelo"
+      : `✕ ${pl.reason || "Posición bloqueada"}`;
+    this.el.placementBar.classList.toggle("invalid", !pl.valid);
+    this.el.btnPlaceConfirm.disabled = !pl.valid;
+  }
+
   openDraft(choices, clearedLevel) {
-    this.el.draftSubtitle.textContent = `¡Nivel ${clearedLevel} superado! Bolas recargadas · Instala un bumper o mejora (la bola sigue en vuelo)`;
+    this.el.draftSubtitle.textContent = `¡Nivel ${clearedLevel} superado! Bolas recargadas · Los bumpers los colocas tú donde quieras`;
+    this._renderDraftCards(choices);
+    this.openOverlay("draft");
+  }
+
+  _renderDraftCards(choices) {
+    const cost = this.game.getRerollCost();
+    const available = this.save.data.coins + this.game.state.runCoinsCollected;
+    this.el.btnDraftReroll.textContent = cost === 0 ? "🎲 REROLL (GRATIS)" : `🎲 REROLL · ${cost} 🪙`;
+    this.el.btnDraftReroll.disabled = available < cost;
+
     this.el.draftCards.innerHTML = choices
       .map((u) => {
         const rm = RARITY_META[u.rarity] || RARITY_META.common;
         const stacks = this.game.state.runUpgrades[u.id] || 0;
-        const catTag = u.category === "bumper" ? "MESA" : "SINERGIA";
+        const isManual = Array.isArray(u.installs) || u.specialInstall === "portals";
+        const catTag = u.category === "bumper" ? (isManual ? "COLOCAR EN MESA" : "MESA") : "SINERGIA";
         return `
           <button class="phys-btn draft-card rarity-${u.rarity}" data-draft-id="${u.id}" style="--rarity-color:${rm.color};--rarity-border:${rm.border};" type="button">
             <span class="draft-rarity">${rm.label} · ${catTag}${stacks > 0 ? ` · NV.${stacks + 1}` : ""}</span>
             <span class="draft-icon">${u.icon}</span>
             <h4>${u.name}</h4>
             <p>${u.desc}</p>
-            <span class="draft-pick">${u.category === "bumper" ? "INSTALAR EN MESA →" : "MONTAR MÓDULO →"}</span>
+            <span class="draft-pick">${isManual ? "ELEGIR POSICIÓN EN 3D →" : u.category === "bumper" ? "INSTALAR EN MESA →" : "MONTAR MÓDULO →"}</span>
           </button>
         `;
       })
@@ -684,16 +744,28 @@ export class GameUI {
         }, 90);
       });
     });
-
-    this.openOverlay("draft");
   }
 
   openSummary(result) {
     this.el.summaryBadge.textContent = result.isNewRecord ? "🏆 ¡NUEVO RÉCORD!" : "FIN DE LA PARTIDA";
     this.el.summaryBadge.classList.toggle("record", result.isNewRecord);
-    this.el.summaryLevel.textContent = `Nivel ${result.level}`;
+    this.el.summaryLevel.textContent = `Nivel ${result.level} · ${result.bumpersPlaced || 0} bumpers`;
     this.el.summaryCombo.textContent = `${result.maxCombo}x`;
-    this.el.summaryTotalCoins.textContent = `${result.totalCoins.toLocaleString("es-ES")} 🪙`;
+    this.el.summaryTotalCoins.textContent = `${formatScore(result.totalCoins, 100_000)} 🪙`;
+
+    // Render Next Milestone progression bar (100 pts -> 500 -> 2.5K -> 15K -> 100K -> 1M -> 10M!)
+    const best = Math.max(this.save.data.stats.highScore || 0, result.totalScore || 0);
+    const nextMs = SCORE_MILESTONES.find((m) => best < m.score) || SCORE_MILESTONES[SCORE_MILESTONES.length - 1];
+    const pct = Math.min(100, (best / nextMs.score) * 100);
+    if (this.el.summaryMilestone) {
+      this.el.summaryMilestone.innerHTML = `
+        <div class="ms-head">
+          <span>SIGUIENTE HITO: <strong>${nextMs.label}</strong></span>
+          <span>${Math.floor(pct)}%</span>
+        </div>
+        <div class="ms-track"><div class="ms-fill" style="width:${pct.toFixed(1)}%"></div></div>
+      `;
+    }
 
     this._animateNumber(this.el.summaryScore, 0, result.totalScore, 650);
     this._animateNumber(this.el.summaryCoins, 0, result.earnedCoins, 750, "+");

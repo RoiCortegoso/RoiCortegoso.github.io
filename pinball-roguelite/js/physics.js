@@ -326,6 +326,44 @@ export function collideBallWithBouncer(ball, bouncer) {
   return 0;
 }
 
+// Elastic ball-to-ball collision for physical Multiball / Plasma clone interactions
+export function collideBallWithBall(a, b) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const minDist = a.radius + b.radius;
+  const dSq = dx * dx + dy * dy;
+  if (dSq >= minDist * minDist || dSq < 1e-6) return false;
+
+  const d = Math.sqrt(dSq);
+  const nx = dx / d;
+  const ny = dy / d;
+  const overlap = minDist - d;
+
+  const ma = a.mass || 1;
+  const mb = b.mass || 1;
+  const totalM = ma + mb;
+
+  a.x -= nx * overlap * (mb / totalM);
+  a.y -= ny * overlap * (mb / totalM);
+  b.x += nx * overlap * (ma / totalM);
+  b.y += ny * overlap * (ma / totalM);
+
+  const rvx = b.vx - a.vx;
+  const rvy = b.vy - a.vy;
+  const vn = rvx * nx + rvy * ny;
+  if (vn > 0) return false;
+
+  const rest = 0.92;
+  const j = (-(1 + rest) * vn) / (1 / ma + 1 / mb);
+  a.vx -= (j / ma) * nx;
+  a.vy -= (j / ma) * ny;
+  b.vx += (j / mb) * nx;
+  b.vy += (j / mb) * ny;
+  clampBallSpeed(a);
+  clampBallSpeed(b);
+  return Math.abs(vn);
+}
+
 // Simulate predictive dotted aim trajectory (with 1 + bonus bounces!)
 export function computeAimTrajectory(startX, startY, vx, vy, ballDef, bouncers, maxBounces = 1) {
   const sim = {

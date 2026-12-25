@@ -26,7 +26,7 @@
       <div class="hud-center">
         <div class="score-line">
           <span class="score-val" id="hudScore">0</span>
-          <span class="score-target" id="hudTarget">/ 5</span>
+          <span class="score-target" id="hudTarget">/ 8</span>
         </div>
         <div class="progress-track">
           <div class="progress-fill" id="hudProgressFill"></div>
@@ -93,6 +93,18 @@
         <div class="canvas-holder">
           <canvas id="pinballCanvas" aria-label="Mesa 3D Pinball Space Cadet"></canvas>
           <canvas id="fxOverlayCanvas" aria-hidden="true"></canvas>
+
+          <!-- Floating Interactive 3D Manual Placement HUD Bar -->
+          <div class="placement-bar hidden" id="placementBar" role="region" aria-label="Modo colocación manual de bumpers">
+            <div class="placement-info">
+              <strong id="placementTitle">COLOCAR BUMPER (1/1)</strong>
+              <span id="placementHint">Toca o arrastra sobre la mesa 3D donde quieras instalarlo</span>
+            </div>
+            <div class="placement-actions">
+              <button class="phys-btn phys-place-ok" id="btnPlaceConfirm" type="button">✓ COLOCAR AQUÍ</button>
+              <button class="phys-btn phys-mini phys-place-auto" id="btnPlaceAuto" type="button">⚡ AUTO</button>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -122,7 +134,7 @@
           </div>
 
           <div class="dmd-screen">
-            <div class="dmd-line primary" id="dmdStatus">MISIÓN: META 5 PTS</div>
+            <div class="dmd-line primary" id="dmdStatus">MISIÓN: META 8 PTS</div>
             <div class="dmd-line sub" id="dmdMultLine">MULT ×1.0 · COMBO 0</div>
             <div class="dmd-line dim" id="dmdBoardLine">0 BUMPERS INSTALADOS</div>
           </div>
@@ -131,7 +143,7 @@
         <div class="panel-card compact-legend">
           <h3>BUMPERS INSTALABLES</h3>
           <ul class="legend-list">
-            <li><span class="dot c-std"></span><div><strong>Estándar</strong><small>Rebote firme · +3 base</small></div></li>
+            <li><span class="dot c-std"></span><div><strong>Estándar</strong><small>Rebote firme · +2 base</small></div></li>
             <li><span class="dot c-turbo"></span><div><strong>Turbo</strong><small>Veloz · +2 Combo</small></div></li>
             <li><span class="dot c-mult"></span><div><strong>Multiplicador</strong><small>Sube ×MULT global</small></div></li>
             <li><span class="dot c-coin"></span><div><strong>Dorado</strong><small>Créditos + Jackpot</small></div></li>
@@ -147,7 +159,7 @@
         <button class="phys-btn flipper-pad" id="btnFlipLeft" type="button">
           <span class="btn-led cyan"></span>
           <span class="pad-arrow">◀</span>
-          <span>FLIPPER IZQ</span>
+          <span><span class="flip-word">FLIPPER </span>IZQ</span>
         </button>
       </div>
       <div class="switch-socket nudge-socket">
@@ -158,7 +170,7 @@
       </div>
       <div class="switch-socket">
         <button class="phys-btn flipper-pad" id="btnFlipRight" type="button">
-          <span>FLIPPER DER</span>
+          <span><span class="flip-word">FLIPPER </span>DER</span>
           <span class="pad-arrow">▶</span>
           <span class="btn-led cyan"></span>
         </button>
@@ -268,6 +280,11 @@
         <p class="draft-sub" id="draftSubtitle">Nivel completado · Elige 1 carta</p>
       </div>
       <div class="draft-cards" id="draftCards"></div>
+      <div class="draft-footer">
+        <div class="switch-socket inline-socket">
+          <button class="phys-btn phys-metal" id="btnDraftReroll" type="button">🎲 REROLL (GRATIS)</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -282,6 +299,8 @@
         <span class="summary-score-lbl">PUNTUACIÓN TOTAL</span>
         <strong class="summary-score-val" id="summaryScore">0</strong>
       </div>
+
+      <div class="milestone-strip" id="summaryMilestone"></div>
 
       <div class="summary-grid">
         <div class="sum-box"><span>NIVEL ALCANZADO</span><strong id="summaryLevel">Nivel 1</strong></div>
@@ -299,10 +318,10 @@
         </div>
         <div class="sub-switch-row">
           <div class="switch-socket">
-            <button class="phys-btn phys-metal" id="btnSummaryShop" type="button">🛒 IR A LA TIENDA</button>
+            <button class="phys-btn phys-metal" id="btnSummaryShop" type="button">TIENDA PERMANENTE</button>
           </div>
           <div class="switch-socket">
-            <button class="phys-btn phys-metal" id="btnSummaryMenu" type="button">☰ HANGAR</button>
+            <button class="phys-btn phys-metal" id="btnSummaryMenu" type="button">HANGAR</button>
           </div>
         </div>
       </div>

@@ -1,4 +1,4 @@
-// NOVA PINBALL 3D — Core Configuration, Exponential Progression (100 pts -> Millions), Balls, Bouncers & Upgrades
+// NOVA PINBALL 3D — Core Configuration, Rebalanced Roguelite Progression (Hard 100 pts -> Millions via Meta-Progression)
 
 export const SAVE_KEY = "nova_pinball_save_v1";
 export const SAVE_SCHEMA_VERSION = 1;
@@ -25,14 +25,14 @@ export const TABLE = {
   leftActiveAngle: -0.56,
   rightRestAngle: Math.PI - 0.42,
   rightActiveAngle: Math.PI + 0.56,
-  gravity: 860,
+  gravity: 880,
   ballRadius: 11.5,
   miniBallRadius: 7.5,
-  maxSpeed: 1320,
+  maxSpeed: 1340,
   minLaunchSpeed: 540,
   maxLaunchSpeed: 1140,
   substeps: 8,
-  maxBoardBouncers: 18
+  maxBoardBouncers: 20
 };
 
 export const TABLE_WALLS = [
@@ -65,6 +65,16 @@ export const SLINGSHOTS = [
     activeEdge: 0,
     kickSpeed: 640
   }
+];
+
+export const SCORE_MILESTONES = [
+  { score: 100, label: "100 PTS · Cadete" },
+  { score: 500, label: "500 PTS · Piloto" },
+  { score: 2500, label: "2.5K · Capitán" },
+  { score: 15000, label: "15K · Comandante" },
+  { score: 100000, label: "100K · Almirante" },
+  { score: 1000000, label: "1M · Leyenda Orbital" },
+  { score: 10000000, label: "10M · Dios del Pinball" }
 ];
 
 export function formatScore(val, compactFrom = 1_000_000) {
@@ -106,7 +116,7 @@ export const BALL_TYPES = [
     id: "tungsten",
     name: "Tungsteno",
     subtitle: "Pesada · Onda de choque",
-    cost: 120,
+    cost: 140,
     colorPrimary: "#94a3b8",
     colorSecondary: "#f59e0b",
     colorCore: "#fef08a",
@@ -114,17 +124,17 @@ export const BALL_TYPES = [
     mass: 1.48,
     gravityScale: 1.22,
     restitution: 0.9,
-    scoreMult: 1.55,
+    scoreMult: 1.6,
     shockwaveRadius: 112,
     shockwaveSpeedThreshold: 460,
-    description: "Núcleo hiperdenso. +55% puntos base y desata ondas sísmicas en impactos fuertes activando bumpers cercanos.",
+    description: "Núcleo hiperdenso. +60% puntos base y desata ondas sísmicas en impactos fuertes activando bumpers cercanos.",
     stats: { control: 65, peso: 100, rebote: 62, poder: 92 }
   },
   {
     id: "plasma",
     name: "Plasma",
     subtitle: "Divisora · Clones",
-    cost: 280,
+    cost: 340,
     colorPrimary: "#c084fc",
     colorSecondary: "#38bdf8",
     colorCore: "#f5d0fe",
@@ -132,9 +142,9 @@ export const BALL_TYPES = [
     mass: 0.92,
     gravityScale: 0.95,
     restitution: 0.98,
-    scoreMult: 1.25,
+    scoreMult: 1.4,
     splitEvery: 7,
-    cloneDuration: 9.5,
+    cloneDuration: 9.0,
     description: "Cada 7 rebotes se divide soltando un clon de plasma que también puntúa, carga Overdrive y activa bumpers.",
     stats: { control: 80, peso: 48, rebote: 78, poder: 85 }
   },
@@ -142,7 +152,7 @@ export const BALL_TYPES = [
     id: "volt",
     name: "Voltio",
     subtitle: "Eléctrica · Arcos",
-    cost: 550,
+    cost: 680,
     colorPrimary: "#38bdf8",
     colorSecondary: "#818cf8",
     colorCore: "#e0f2fe",
@@ -150,7 +160,7 @@ export const BALL_TYPES = [
     mass: 0.96,
     gravityScale: 0.98,
     restitution: 0.98,
-    scoreMult: 1.4,
+    scoreMult: 1.85,
     arcRange: 185,
     arcTargets: 2,
     description: "Al golpear cualquier bumper dispara arcos eléctricos automáticos a 1–2 bumpers cercanos encadenando combos.",
@@ -160,7 +170,7 @@ export const BALL_TYPES = [
     id: "hyper",
     name: "Hiper-Goma",
     subtitle: "Cinética · Multiplicadora",
-    cost: 950,
+    cost: 1250,
     colorPrimary: "#4ade80",
     colorSecondary: "#f43f5e",
     colorCore: "#dcfce7",
@@ -168,17 +178,17 @@ export const BALL_TYPES = [
     mass: 0.88,
     gravityScale: 0.93,
     restitution: 1.11,
-    scoreMult: 1.35,
+    scoreMult: 2.2,
     speedGainPerHit: 1.045,
-    multGainPerHit: 0.18,
-    description: "Restitución extrema. Cada rebote acelera la bola y suma +0.18x directo al multiplicador activo.",
+    multGainPerHit: 0.14,
+    description: "Restitución extrema. Cada rebote acelera la bola y suma +0.14x directo al multiplicador activo.",
     stats: { control: 68, peso: 42, rebote: 100, poder: 88 }
   },
   {
     id: "nova",
     name: "Nova",
     subtitle: "Explosiva · Supernova",
-    cost: 1600,
+    cost: 2400,
     colorPrimary: "#fb923c",
     colorSecondary: "#ef4444",
     colorCore: "#fff7ed",
@@ -186,7 +196,7 @@ export const BALL_TYPES = [
     mass: 1.12,
     gravityScale: 1.04,
     restitution: 0.99,
-    scoreMult: 1.85,
+    scoreMult: 3.2,
     chargePerHit: 12,
     detonateRadius: 195,
     description: "Carga energía solar en cada rebote. Al 100% detona una Supernova que activa todo alrededor con ×3 puntos.",
@@ -196,15 +206,16 @@ export const BALL_TYPES = [
 
 export const BALL_MAP = Object.fromEntries(BALL_TYPES.map((b) => [b.id, b]));
 
-// Tight early-game base values (so Run #1 makes 100 pts a genuine challenge, while multipliers rocket into MILLIONS!)
+// Grounded early-game base values: Run 1 truly struggles to break 100 pts!
+// With shop meta-upgrades + Mythic Protocol + smart manual bumper traps -> MILLIONS!
 export const BOUNCER_TYPES = {
   standard: {
     id: "standard",
     name: "Estándar",
-    baseScore: 3,
-    restitution: 1.08,
+    baseScore: 2,
+    restitution: 1.07,
     minKick: 380,
-    color: "#ef4444", // Classic Space Cadet red/white target bumper!
+    color: "#ef4444",
     glow: "#991b1b",
     rim: "#ffffff",
     radius: 22
@@ -212,7 +223,7 @@ export const BOUNCER_TYPES = {
   turbo: {
     id: "turbo",
     name: "Turbo",
-    baseScore: 5,
+    baseScore: 4,
     restitution: 1.38,
     minKick: 680,
     comboBonus: 2,
@@ -227,7 +238,7 @@ export const BOUNCER_TYPES = {
     baseScore: 2,
     restitution: 1.08,
     minKick: 400,
-    multAdd: 0.25,
+    multAdd: 0.15,
     color: "#10b981",
     glow: "#047857",
     rim: "#d1fae5",
@@ -236,7 +247,7 @@ export const BOUNCER_TYPES = {
   prism: {
     id: "prism",
     name: "Prisma",
-    baseScore: 8,
+    baseScore: 6,
     restitution: 1.1,
     minKick: 420,
     chargesNeeded: 3,
@@ -248,11 +259,11 @@ export const BOUNCER_TYPES = {
   tesla: {
     id: "tesla",
     name: "Tesla",
-    baseScore: 7,
+    baseScore: 5,
     restitution: 1.08,
     minKick: 410,
-    chainRange: 190,
-    chainCount: 3,
+    chainRange: 175,
+    chainCount: 2,
     color: "#38bdf8",
     glow: "#1d4ed8",
     rim: "#e0f2fe",
@@ -261,9 +272,9 @@ export const BOUNCER_TYPES = {
   bomb: {
     id: "bomb",
     name: "Bomba",
-    baseScore: 8,
-    explosionScore: 35,
-    explosionRadius: 185,
+    baseScore: 6,
+    explosionScore: 24,
+    explosionRadius: 170,
     restitution: 1.12,
     minKick: 440,
     chargesNeeded: 3,
@@ -275,7 +286,7 @@ export const BOUNCER_TYPES = {
   coin: {
     id: "coin",
     name: "Dorado",
-    baseScore: 6,
+    baseScore: 4,
     restitution: 1.1,
     minKick: 410,
     color: "#fbbf24",
@@ -286,7 +297,7 @@ export const BOUNCER_TYPES = {
   boss: {
     id: "boss",
     name: "Núcleo Jefe",
-    baseScore: 15,
+    baseScore: 12,
     restitution: 1.15,
     minKick: 480,
     color: "#e11d48",
@@ -296,16 +307,16 @@ export const BOUNCER_TYPES = {
   }
 };
 
-// Build-Your-Own-Pinball Draft Pool with 4 Rarity Tiers (Común, Rara, Épica, Mítica)
+// Build-Your-Own-Pinball Draft Pool (Manual Placement for Bumpers & Portals + Meta-Gated Mythics!)
 export const ROGUELITE_UPGRADES = [
-  // === BOARD BUILDER / BUMPER INSTALLERS ===
+  // === BOARD BUILDER / MANUAL PLACEMENT INSTALLERS ===
   {
     id: "add_standard_pair",
     name: "Par de Bumpers",
     category: "bumper",
     rarity: "common",
     icon: "🎯",
-    desc: "Instala 2 Bumpers Space Cadet (+3 pts base cada uno) en tu mesa.",
+    desc: "Coloca 2 Bumpers Space Cadet (+2 pts base cada uno) donde quieras en tu mesa.",
     stackable: true,
     installs: ["standard", "standard"]
   },
@@ -315,7 +326,7 @@ export const ROGUELITE_UPGRADES = [
     category: "bumper",
     rarity: "common",
     icon: "🚀",
-    desc: "Instala 1 Bumper Turbo (+5 pts base, acelera la bola y suma +2 al combo).",
+    desc: "Coloca 1 Bumper Turbo (+4 pts base, dispara veloz y suma +2 al combo).",
     stackable: true,
     installs: ["turbo"]
   },
@@ -325,7 +336,7 @@ export const ROGUELITE_UPGRADES = [
     category: "bumper",
     rarity: "common",
     icon: "✖️",
-    desc: "Instala 1 Bumper Multiplicador (+2 pts base y aumenta el multiplicador activo cada golpe).",
+    desc: "Coloca 1 Bumper Multiplicador (+2 pts base y +0.15x al multiplicador en cada toque).",
     stackable: true,
     installs: ["multiplier"]
   },
@@ -335,7 +346,7 @@ export const ROGUELITE_UPGRADES = [
     category: "bumper",
     rarity: "common",
     icon: "🪙",
-    desc: "Instala 1 Bumper Dorado (+6 pts base, genera créditos y Jackpot en combo ≥ 10).",
+    desc: "Coloca 1 Bumper Dorado (+4 pts base, suelta créditos y Jackpot en combo ≥ 10).",
     stackable: true,
     installs: ["coin"]
   },
@@ -345,7 +356,7 @@ export const ROGUELITE_UPGRADES = [
     category: "bumper",
     rarity: "common",
     icon: "🔺",
-    desc: "Monta los 2 Slingshots triangulares Space Cadet encima de las palas (+4 pts).",
+    desc: "Monta los 2 Slingshots triangulares Space Cadet encima de las palas (+3 pts).",
     stackable: false,
     specialInstall: "slingshots"
   },
@@ -355,11 +366,11 @@ export const ROGUELITE_UPGRADES = [
     category: "bumper",
     rarity: "rare",
     icon: "🔮",
-    desc: "Instala 1 Bumper Prisma: cada 3 golpes suelta 1–2 bolas extra en pleno vuelo.",
+    desc: "Coloca 1 Bumper Prisma: cada 3 golpes suelta 1–2 bolas extra en pleno vuelo.",
     stackable: true,
     installs: ["prism"],
     techKey: "unlockPrism",
-    minLevel: 2
+    minLevel: 4
   },
   {
     id: "add_tesla",
@@ -367,11 +378,11 @@ export const ROGUELITE_UPGRADES = [
     category: "bumper",
     rarity: "rare",
     icon: "⚡",
-    desc: "Instala 1 Bumper Tesla (+7 pts) que dispara rayos a hasta 3 bumpers cercanos.",
+    desc: "Coloca 1 Bobina Tesla (+5 pts) que encadena rayos a bumpers en su radio (175px).",
     stackable: true,
     installs: ["tesla"],
     techKey: "unlockTesla",
-    minLevel: 2
+    minLevel: 3
   },
   {
     id: "add_bomb",
@@ -379,11 +390,11 @@ export const ROGUELITE_UPGRADES = [
     category: "bumper",
     rarity: "rare",
     icon: "💣",
-    desc: "Instala 1 Bumper Bomba: al 3.er golpe explota (+35 pts base) activando todo alrededor.",
+    desc: "Coloca 1 Bomba donde quieras: al 3.er golpe explota (+24 pts) activando su radio.",
     stackable: true,
     installs: ["bomb"],
     techKey: "unlockBomb",
-    minLevel: 2
+    minLevel: 3
   },
   {
     id: "install_portals",
@@ -391,11 +402,11 @@ export const ROGUELITE_UPGRADES = [
     category: "bumper",
     rarity: "rare",
     icon: "🌀",
-    desc: "Instala un par de Portales espaciales en los laterales (+12 pts y conserva velocidad).",
+    desc: "Coloca 2 Portales emparejados en cualquier punto del tablero (+10 pts al cruzar).",
     stackable: false,
     specialInstall: "portals",
     techKey: "unlockPortals",
-    minLevel: 2
+    minLevel: 4
   },
   {
     id: "add_elite_trio",
@@ -403,10 +414,10 @@ export const ROGUELITE_UPGRADES = [
     category: "bumper",
     rarity: "epic",
     icon: "🌟",
-    desc: "Instala de golpe 1 Bumper Turbo + 1 Multiplicador + 1 Dorado en tu mesa.",
+    desc: "Coloca a mano 1 Bumper Turbo + 1 Multiplicador + 1 Dorado en tu tablero.",
     stackable: true,
     installs: ["turbo", "multiplier", "coin"],
-    minLevel: 3
+    minLevel: 5
   },
   {
     id: "add_orbital_mult",
@@ -414,29 +425,29 @@ export const ROGUELITE_UPGRADES = [
     category: "bumper",
     rarity: "epic",
     icon: "🛰️",
-    desc: "Instala 1 Bumper Multiplicador orbitante en torno al núcleo (+14 pts base y +0.5x).",
+    desc: "Instala 1 Bumper Multiplicador orbitante alrededor del reactor (+10 pts y +0.3x).",
     stackable: true,
     specialInstall: "orbital",
-    minLevel: 3
+    minLevel: 5
   },
 
-  // === POWER & MULTIPLICATIVE SYNERGY UPGRADES ===
+  // === SYNERGY & TACTICAL UPGRADES ===
   {
     id: "boost_flippers",
     name: "Palas Titán",
     category: "synergy",
     rarity: "common",
     icon: "🛡️",
-    desc: "Las palas suman +2 pts base extra y ganan +15% tamaño y fuerza de golpeo.",
+    desc: "Las palas suman +2 pts base extra y ganan +14% tamaño y fuerza de golpeo.",
     stackable: true
   },
   {
     id: "overclock_bumpers",
-    name: "Bumpers ×1.6",
+    name: "Bumpers +45%",
     category: "synergy",
     rarity: "common",
     icon: "⚙️",
-    desc: "Multiplica ×1.6 la puntuación base de todos tus bumpers (acumulativo exponencial).",
+    desc: "Aumenta un +45% el valor base de todos tus bumpers actuales y futuros.",
     stackable: true,
     requiresBumpers: 1
   },
@@ -446,7 +457,7 @@ export const ROGUELITE_UPGRADES = [
     category: "synergy",
     rarity: "common",
     icon: "⚡",
-    desc: "Rebotar en paredes y techo suma +1 al combo y +2 pts base.",
+    desc: "Rebotar en paredes y techo suma +1 al combo y +1 pt base.",
     stackable: true
   },
   {
@@ -455,7 +466,7 @@ export const ROGUELITE_UPGRADES = [
     category: "synergy",
     rarity: "common",
     icon: "🔥",
-    desc: "OVERDRIVE se carga un +45% más rápido y dura +3s extra.",
+    desc: "OVERDRIVE se carga un +40% más rápido y dura +2.5s extra.",
     stackable: true
   },
   {
@@ -469,12 +480,13 @@ export const ROGUELITE_UPGRADES = [
   },
   {
     id: "global_mult_boost",
-    name: "Amplificador ×1.5",
+    name: "Amplificador ×1.35",
     category: "synergy",
     rarity: "rare",
     icon: "📈",
-    desc: "Multiplica permanentemente toda tu puntuación de la partida por ×1.5 (compuesto).",
-    stackable: true
+    desc: "Multiplica permanentemente toda tu puntuación de esta partida por ×1.35.",
+    stackable: true,
+    minLevel: 3
   },
   {
     id: "ghost_ball",
@@ -482,8 +494,9 @@ export const ROGUELITE_UPGRADES = [
     category: "synergy",
     rarity: "rare",
     icon: "👻",
-    desc: "Cada 9 rebotes invoca una mini-bola fantasma temporal (6.5s).",
-    stackable: true
+    desc: "Cada 10 rebotes invoca una mini-bola fantasma temporal (6s).",
+    stackable: true,
+    minLevel: 3
   },
   {
     id: "bottom_shield",
@@ -492,7 +505,8 @@ export const ROGUELITE_UPGRADES = [
     rarity: "rare",
     icon: "🔰",
     desc: "Barrera láser inferior que salva 1 caída por nivel (+1 carga por acumulación).",
-    stackable: true
+    stackable: true,
+    minLevel: 2
   },
   {
     id: "explosive_gold",
@@ -502,17 +516,19 @@ export const ROGUELITE_UPGRADES = [
     icon: "💥",
     desc: "Los bumpers Dorados explotan al golpearlos activando bumpers cercanos.",
     stackable: false,
-    requiresBumperType: "coin"
+    requiresBumperType: "coin",
+    minLevel: 3
   },
   {
     id: "chain_x5",
-    name: "Tormenta x5",
+    name: "Tormenta ×5",
     category: "synergy",
     rarity: "rare",
     icon: "🌩️",
-    desc: "Con multiplicador ≥ ×5, cada golpe dispara un rayo en cadena automático.",
+    desc: "Con multiplicador ≥ ×5, cada golpe directo dispara un rayo en cadena automático.",
     stackable: true,
-    requiresBumpers: 2
+    requiresBumpers: 2,
+    minLevel: 4
   },
   {
     id: "turbo_slings",
@@ -520,21 +536,22 @@ export const ROGUELITE_UPGRADES = [
     category: "synergy",
     rarity: "rare",
     icon: "⚡",
-    desc: "Tus Slingshots dan +3 combo, ×3 puntos y +18% de barra OVERDRIVE.",
+    desc: "Tus Slingshots dan +2 combo, ×2.5 puntos y +15% de barra OVERDRIVE.",
     stackable: true,
     requiresSlingshots: true
   },
 
-  // === EXPONENTIAL EPIC & MYTHIC MILLIONS-ENGINE CARDS ===
+  // === LATE-GAME EPIC & MYTHIC MILLIONS ENGINE (Requires Protocolo Mítico or Deep Level!) ===
   {
     id: "compound_mult",
     name: "Multiplicador Compuesto",
     category: "synergy",
     rarity: "epic",
     icon: "♾️",
-    desc: "Cada golpe a un Bumper Multiplicador MULTIPLICA tu multiplicador actual por ×1.18.",
+    desc: "Cada golpe a un Bumper Multiplicador MULTIPLICA tu multiplicador actual por ×1.14.",
     stackable: true,
-    requiresBumperType: "multiplier"
+    requiresBumperType: "multiplier",
+    minLevel: 5
   },
   {
     id: "critical_resonance",
@@ -542,8 +559,9 @@ export const ROGUELITE_UPGRADES = [
     category: "synergy",
     rarity: "epic",
     icon: "💎",
-    desc: "25% de probabilidad de Crítico ×4 en cada golpe (+×3 por acumulación) y onda expansiva.",
-    stackable: true
+    desc: "22% de probabilidad de Crítico ×3.5 en cada golpe (+×2.5 por acumulación) y onda expansiva.",
+    stackable: true,
+    minLevel: 4
   },
   {
     id: "chain_amp",
@@ -553,7 +571,8 @@ export const ROGUELITE_UPGRADES = [
     icon: "🔋",
     desc: "Todo daño por rayos, ondas o explosiones multiplica sus puntos por ×2.2.",
     stackable: true,
-    requiresBumpers: 2
+    requiresBumpers: 2,
+    minLevel: 5
   },
   {
     id: "double_launch",
@@ -562,7 +581,8 @@ export const ROGUELITE_UPGRADES = [
     rarity: "epic",
     icon: "✨",
     desc: "Cada nueva bola que lances dispara 2 bolas simultáneas en abanico.",
-    stackable: false
+    stackable: false,
+    minLevel: 5
   },
   {
     id: "antimatter_core",
@@ -570,10 +590,11 @@ export const ROGUELITE_UPGRADES = [
     category: "synergy",
     rarity: "mythic",
     icon: "⚛️",
-    desc: "Cada golpe a un bumper incrementa permanentemente un +4% compuesto el valor de TODOS los bumpers.",
+    desc: "Cada golpe DIRECTO a un bumper sube un +2.5% compuesto permanente el valor de TODOS los bumpers.",
     stackable: true,
     requiresBumpers: 2,
-    minLevel: 3
+    minLevel: 7,
+    requiresMythicProtocol: true
   },
   {
     id: "combo_singularity",
@@ -581,9 +602,10 @@ export const ROGUELITE_UPGRADES = [
     category: "synergy",
     rarity: "mythic",
     icon: "🌌",
-    desc: "Cada 10 de combo MULTIPLICA tu multiplicador activo por ×1.5 (escala a millones).",
+    desc: "Cada 12 de combo MULTIPLICA tu multiplicador activo por ×1.45 (escala a millones).",
     stackable: true,
-    minLevel: 3
+    minLevel: 7,
+    requiresMythicProtocol: true
   },
   {
     id: "overdrive_loop",
@@ -591,9 +613,10 @@ export const ROGUELITE_UPGRADES = [
     category: "synergy",
     rarity: "mythic",
     icon: "🌠",
-    desc: "Cada vez que activas OVERDRIVE, tu multiplicador permanente de partida se DUPLICA (×2).",
+    desc: "Cada vez que activas OVERDRIVE, tu multiplicador permanente de partida sube ×1.8.",
     stackable: true,
-    minLevel: 3
+    minLevel: 7,
+    requiresMythicProtocol: true
   },
   {
     id: "cadet_supernova",
@@ -601,10 +624,11 @@ export const ROGUELITE_UPGRADES = [
     category: "synergy",
     rarity: "mythic",
     icon: "☄️",
-    desc: "Cada 12 golpes desata una descarga orbital que activa TODOS los bumpers del tablero con ×4 puntos.",
+    desc: "Cada 14 golpes desata una descarga orbital que activa TODOS los bumpers del tablero a ×3.5.",
     stackable: true,
     requiresBumpers: 3,
-    minLevel: 4
+    minLevel: 8,
+    requiresMythicProtocol: true
   }
 ];
 
@@ -615,27 +639,27 @@ export const RARITY_META = {
   mythic: { label: "MÍTICA", color: "#f43f5e", border: "rgba(244, 63, 94, 0.92)" }
 };
 
-// Exponential Permanent Meta-Progression Shop Upgrades (bridges 100 pts -> Millions!)
+// Permanent Meta-Progression Shop Upgrades — true multi-run power ramp from 100 pts -> Millions!
 export const SHOP_STAT_UPGRADES = [
   {
     id: "scoreMult",
     name: "Potencia Base",
     icon: "📈",
-    desc: "Multiplica ×1.38 exponencialmente tu puntuación base por nivel (hasta ×125).",
+    desc: "Multiplica ×1.42 exponencialmente tu puntuación base por nivel (hasta ×190).",
     maxLevel: 15,
-    baseCost: 25,
-    costMult: 1.62,
-    effectText: (lv) => `×${Math.pow(1.38, lv).toFixed(lv >= 6 ? 1 : 2)} base`
+    baseCost: 30,
+    costMult: 1.65,
+    effectText: (lv) => `×${Math.pow(1.42, lv).toFixed(lv >= 6 ? 1 : 2)} base`
   },
   {
     id: "multGrowth",
     name: "Motor Multiplicador",
     icon: "✖️",
-    desc: "+30% de potencia a todas las subidas de multiplicador (combo y bumpers).",
+    desc: "+35% de potencia a todas las subidas de multiplicador (combo y bumpers).",
     maxLevel: 12,
-    baseCost: 35,
-    costMult: 1.68,
-    effectText: (lv) => `+${lv * 30}% escala`
+    baseCost: 40,
+    costMult: 1.72,
+    effectText: (lv) => `+${lv * 35}% escala`
   },
   {
     id: "overdriveAmp",
@@ -643,28 +667,28 @@ export const SHOP_STAT_UPGRADES = [
     icon: "🔥",
     desc: "Aumenta el multiplicador de OVERDRIVE en +1x por nivel (de ×2 hasta ×10).",
     maxLevel: 8,
-    baseCost: 50,
-    costMult: 1.85,
+    baseCost: 55,
+    costMult: 1.88,
     effectText: (lv) => `Overdrive ×${2 + lv}`
   },
   {
     id: "coinMult",
     name: "Cosecha de Créditos",
     icon: "🪙",
-    desc: "Multiplica ×1.32 tus monedas ganadas al final de partida y en bumpers dorados.",
+    desc: "Multiplica ×1.34 tus monedas ganadas al final de partida y en bumpers dorados.",
     maxLevel: 10,
-    baseCost: 40,
-    costMult: 1.72,
-    effectText: (lv) => `×${Math.pow(1.32, lv).toFixed(2)} créditos`
+    baseCost: 45,
+    costMult: 1.74,
+    effectText: (lv) => `×${Math.pow(1.34, lv).toFixed(2)} créditos`
   },
   {
     id: "flipperPower",
     name: "Palas Hiper-Impulso",
     icon: "⚡",
-    desc: "+7% tamaño/fuerza en flippers y +1 punto base extra en cada toque de pala.",
+    desc: "+7% tamaño/fuerza en flippers y +1 punto base extra en cada golpeo de pala.",
     maxLevel: 6,
-    baseCost: 45,
-    costMult: 1.75,
+    baseCost: 50,
+    costMult: 1.78,
     effectText: (lv) => `+${lv} pt pala · +${lv * 7}%`
   },
   {
@@ -673,8 +697,8 @@ export const SHOP_STAT_UPGRADES = [
     icon: "🎱",
     desc: "+1 bola máxima al comenzar y al recargar en cada nivel (base: 3).",
     maxLevel: 3,
-    baseCost: 110,
-    costMult: 2.35,
+    baseCost: 130,
+    costMult: 2.4,
     effectText: (lv) => `${3 + lv} bolas / nivel`
   },
   {
@@ -683,8 +707,8 @@ export const SHOP_STAT_UPGRADES = [
     icon: "🎯",
     desc: "Añade rebotes adicionales y alcance a la trayectoria predictiva 3D.",
     maxLevel: 4,
-    baseCost: 40,
-    costMult: 1.8,
+    baseCost: 45,
+    costMult: 1.82,
     effectText: (lv) => `${1 + lv} rebotes`
   },
   {
@@ -693,8 +717,8 @@ export const SHOP_STAT_UPGRADES = [
     icon: "🍀",
     desc: "Aumenta la probabilidad de cartas Raras, Épicas y MÍTICAS al subir de nivel.",
     maxLevel: 6,
-    baseCost: 60,
-    costMult: 1.85,
+    baseCost: 65,
+    costMult: 1.88,
     effectText: (lv) => `+${lv * 14}% rareza`
   }
 ];
@@ -705,7 +729,7 @@ export const SHOP_TECH_UNLOCKS = [
     bouncerType: "prism",
     name: "Bumper Prisma",
     icon: "🔮",
-    cost: 75,
+    cost: 85,
     desc: "Desbloquea Prisma desde el Draft de Nivel 1 y otorga +35% pts a sus golpes."
   },
   {
@@ -713,7 +737,7 @@ export const SHOP_TECH_UNLOCKS = [
     bouncerType: "tesla",
     name: "Bobina Tesla",
     icon: "⚡",
-    cost: 105,
+    cost: 115,
     desc: "Desbloquea Tesla desde el Draft de Nivel 1 y otorga +35% pts a sus rayos."
   },
   {
@@ -721,7 +745,7 @@ export const SHOP_TECH_UNLOCKS = [
     bouncerType: "bomb",
     name: "Bomba de Sobrecarga",
     icon: "💣",
-    cost: 135,
+    cost: 150,
     desc: "Desbloquea Bomba desde el Draft de Nivel 1 y otorga +35% daño explosivo."
   },
   {
@@ -729,8 +753,16 @@ export const SHOP_TECH_UNLOCKS = [
     bouncerType: "portal",
     name: "Agujeros de Gusano",
     icon: "🌀",
-    cost: 170,
+    cost: 190,
     desc: "Desbloquea Portales desde el Draft de Nivel 1 y duplica el bonus al teletransportar."
+  },
+  {
+    id: "unlockMythic",
+    bouncerType: "mythic",
+    name: "Protocolo Mítico",
+    icon: "⚛️",
+    cost: 420,
+    desc: "Desbloquea las 4 cartas MÍTICAS exponenciales en el Draft desde Nivel 4 (clave para llegar a MILLONES)."
   }
 ];
 

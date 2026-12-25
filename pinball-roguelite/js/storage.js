@@ -22,7 +22,8 @@ export function createDefaultSave() {
       unlockPrism: false,
       unlockTesla: false,
       unlockBomb: false,
-      unlockPortals: false
+      unlockPortals: false,
+      unlockMythic: false
     },
     stats: {
       highScore: 0,

@@ -245,6 +245,7 @@ export class PinballRenderer3D {
     this._buildSlingshots3D();
     this._buildShield3D();
     this._buildAimVisuals3D();
+    this._buildPlacementGhost3D();
     this._buildDynamicPools();
 
     this.bouncerMeshes = new Map();
@@ -811,6 +812,84 @@ export class PinballRenderer3D {
     }
   }
 
+  _buildPlacementGhost3D() {
+    this.placeGroup = new THREE.Group();
+    this.placeGroup.visible = false;
+    this.scene.add(this.placeGroup);
+
+    // 1. Holographic 3D Bumper Ghost
+    this.ghostBumperGroup = new THREE.Group();
+    const r = 22 * SCALE;
+    this.ghostStemMat = new THREE.MeshStandardMaterial({
+      color: 0x10b981,
+      emissive: 0x10b981,
+      emissiveIntensity: 1.2,
+      transparent: true,
+      opacity: 0.62
+    });
+    const ghostStem = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.72, r * 0.85, 0.44, 20), this.ghostStemMat);
+    ghostStem.position.y = 0.24;
+    this.ghostBumperGroup.add(ghostStem);
+
+    this.ghostCapMat = new THREE.MeshStandardMaterial({
+      map: this.bumperCapTextures.standard,
+      color: 0xffffff,
+      emissive: 0x10b981,
+      emissiveIntensity: 0.45,
+      transparent: true,
+      opacity: 0.86
+    });
+    const ghostCap = new THREE.Mesh(
+      new THREE.CylinderGeometry(r, r * 1.05, 0.18, 28),
+      [this.ghostStemMat, this.ghostCapMat, this.ghostStemMat]
+    );
+    ghostCap.position.y = 0.54;
+    this.ghostBumperGroup.add(ghostCap);
+    this.placeGroup.add(this.ghostBumperGroup);
+
+    // 2. Holographic 3D Portal Ghost
+    this.ghostPortalMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x38bdf8,
+      emissiveIntensity: 1.5,
+      transparent: true,
+      opacity: 0.82
+    });
+    this.ghostPortalMesh = new THREE.Mesh(new THREE.TorusGeometry(21 * SCALE, 0.095, 12, 32), this.ghostPortalMat);
+    this.ghostPortalMesh.rotation.x = Math.PI / 2;
+    this.ghostPortalMesh.position.y = 0.14;
+    this.ghostPortalMesh.visible = false;
+    this.placeGroup.add(this.ghostPortalMesh);
+
+    // 3. Base Validation Halo Ring (Green = Valid, Red = Invalid)
+    this.ghostHaloMat = new THREE.MeshBasicMaterial({
+      color: 0x10b981,
+      transparent: true,
+      opacity: 0.85,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    this.ghostHaloMesh = new THREE.Mesh(new THREE.RingGeometry(0.56, 0.74, 36), this.ghostHaloMat);
+    this.ghostHaloMesh.rotation.x = -Math.PI / 2;
+    this.ghostHaloMesh.position.y = 0.04;
+    this.placeGroup.add(this.ghostHaloMesh);
+
+    // 4. Tactical Effect Radius Ring (shows Tesla chain reach or Bomb explosion radius!)
+    this.ghostEffectRingMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.34,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    this.ghostEffectRing = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.0, 48), this.ghostEffectRingMat);
+    this.ghostEffectRing.rotation.x = -Math.PI / 2;
+    this.ghostEffectRing.position.y = 0.035;
+    this.ghostEffectRing.visible = false;
+    this.placeGroup.add(this.ghostEffectRing);
+  }
+
   _buildDynamicPools() {
     // 3D Shockwave expanding rings pool
     this.shockwavePool = [];
@@ -1074,8 +1153,9 @@ export class PinballRenderer3D {
     // 8. Sync 3D Portals
     this._syncPortals3D(state);
 
-    // 9. Sync 3D Aiming Visuals
+    // 9. Sync 3D Aiming Visuals & Manual 3D Placement Ghost
     this._syncAim3D(state);
+    this._syncPlacement3D(state);
 
     // 10. Sync 3D Balls & Trails
     this._syncBalls3D(state);
@@ -1359,6 +1439,62 @@ export class PinballRenderer3D {
     this.sparkGeo.attributes.color.needsUpdate = true;
   }
 
+  _syncPlacement3D(state) {
+    const placing = state.phase === "placing" && state.placement && state.placement.active;
+    this.placeGroup.visible = placing;
+    if (!placing) return;
+
+    const pl = state.placement;
+    const item = pl.queue[pl.index];
+    if (!item) {
+      this.placeGroup.visible = false;
+      return;
+    }
+
+    const wx = toWorldX(pl.x);
+    const wz = toWorldZ(pl.y);
+    const bob = Math.sin(state.time * 6.5) * 0.08 + 0.08;
+    const okColor = pl.valid ? 0x10b981 : 0xf43f5e;
+
+    this.placeGroup.position.set(wx, 0, wz);
+    this.ghostHaloMat.color.setHex(okColor);
+    const haloPulse = 1 + Math.sin(state.time * 8) * 0.08;
+    this.ghostHaloMesh.scale.setScalar((pl.radius / 22) * haloPulse);
+
+    if (item.kind === "portal") {
+      this.ghostBumperGroup.visible = false;
+      this.ghostPortalMesh.visible = true;
+      this.ghostPortalMesh.position.y = 0.14 + bob * 0.5;
+      this.ghostPortalMesh.rotation.z = state.time * 3.5;
+      this.ghostPortalMat.color.set(pl.valid ? item.color : "#f43f5e");
+      this.ghostPortalMat.emissive.set(pl.valid ? item.color : "#f43f5e");
+    } else {
+      this.ghostPortalMesh.visible = false;
+      this.ghostBumperGroup.visible = true;
+      this.ghostBumperGroup.position.y = bob;
+      const rScale = pl.radius / 22;
+      this.ghostBumperGroup.scale.set(rScale, 1, rScale);
+
+      const tex = this.bumperCapTextures[item.type] || this.bumperCapTextures.standard;
+      if (this.ghostCapMat.map !== tex) {
+        this.ghostCapMat.map = tex;
+        this.ghostCapMat.needsUpdate = true;
+      }
+      const defColor = BOUNCER_TYPES[item.type]?.color || "#38bdf8";
+      this.ghostStemMat.color.set(pl.valid ? defColor : "#f43f5e");
+      this.ghostStemMat.emissive.setHex(okColor);
+      this.ghostCapMat.emissive.setHex(okColor);
+    }
+
+    if (pl.effectRadius > 0) {
+      this.ghostEffectRing.visible = true;
+      this.ghostEffectRing.scale.setScalar(pl.effectRadius * SCALE);
+      this.ghostEffectRingMat.color.set(pl.valid ? (BOUNCER_TYPES[item.type]?.color || "#38bdf8") : "#f43f5e");
+    } else {
+      this.ghostEffectRing.visible = false;
+    }
+  }
+
   _renderOverlay2D(state) {
     if (!this.fxCtx) return;
     const ctx = this.fxCtx;
@@ -1390,6 +1526,69 @@ export class PinballRenderer3D {
       ctx.fillStyle = "#ffffff";
       ctx.font = "800 11px 'JetBrains Mono', monospace";
       ctx.fillText(`${Math.round(state.aim.power * 100)}%`, pos.x, pos.y);
+    }
+
+    // Placement Mode overlay: frozen live ball markers + invalid placement tooltip!
+    if (state.phase === "placing" && state.placement && state.placement.active) {
+      for (const ball of state.balls) {
+        const bp = this._projectToOverlay(ball.x, ball.y, 0.35);
+        ctx.save();
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(bp.x, bp.y, 16, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.font = "800 9px 'JetBrains Mono', monospace";
+        ctx.fillStyle = "#bae6fd";
+        ctx.fillText("EN VUELO", bp.x, bp.y - 23);
+        ctx.restore();
+      }
+
+      const pl = state.placement;
+      const gp = this._projectToOverlay(pl.x, pl.y, 0.85);
+      if (!pl.valid && pl.reason) {
+        ctx.save();
+        ctx.font = "800 11px 'Space Grotesk', sans-serif";
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = "rgba(15, 4, 8, 0.95)";
+        ctx.strokeText(`✕ ${pl.reason}`, gp.x, gp.y - 22);
+        ctx.fillStyle = "#fda4af";
+        ctx.fillText(`✕ ${pl.reason}`, gp.x, gp.y - 22);
+        ctx.restore();
+      } else if (pl.effectRadius > 0) {
+        ctx.save();
+        ctx.font = "800 10px 'JetBrains Mono', monospace";
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "rgba(4, 7, 14, 0.9)";
+        const radTxt = pl.queue[pl.index]?.type === "tesla" ? "ALCANCE RAYO" : "RADIO EXPLOSIÓN";
+        ctx.strokeText(radTxt, gp.x, gp.y - 24);
+        ctx.fillStyle = "#7dd3fc";
+        ctx.fillText(radTxt, gp.x, gp.y - 24);
+        ctx.restore();
+      }
+    }
+
+    // Charge Pips projected crisply above Prism & Bomb 3D Bumpers (1/3, 2/3!)
+    for (const b of state.bouncers) {
+      if (!b.alive || b.maxCharges <= 0 || b.type === "boss") continue;
+      const pos = this._projectToOverlay(b.x, b.y, 0.78);
+      const def = BOUNCER_TYPES[b.type] || BOUNCER_TYPES.standard;
+      const spacing = 10;
+      const startX = pos.x - ((b.maxCharges - 1) * spacing) * 0.5;
+      for (let i = 0; i < b.maxCharges; i++) {
+        const px = startX + i * spacing;
+        const py = pos.y - 16;
+        const filled = i < b.charges;
+        ctx.beginPath();
+        ctx.arc(px, py, 3.6, 0, Math.PI * 2);
+        ctx.fillStyle = filled ? "#ffffff" : "rgba(6, 10, 18, 0.85)";
+        ctx.fill();
+        ctx.strokeStyle = filled ? def.color : "rgba(148, 163, 184, 0.55)";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
     }
 
     // Boss HP label projected over Boss Core
